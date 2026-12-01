@@ -4,53 +4,80 @@ import { createClient } from '@supabase/supabase-js';
 
 export async function middleware(request: NextRequest) {
   const url = request.nextUrl;
-  const hostname = request.headers.get('host') || '';
+  const rawHost =
+    request.headers.get('x-forwarded-host') ||
+    request.headers.get('host') ||
+    '';
 
-  // 1. Identify your core platform/Vercel domains
-  const isPlatformDomain = 
-    hostname.includes('vercel.app') || 
-    hostname.includes('localhost') || 
-    hostname.includes('alternativesolutions.io');
+  const hostname = rawHost.split(',')[0].trim().toLowerCase().split(':')[0];
 
-  // If they are hitting the main directory, let them through immediately
+  // 1. Let core platform/Vercel/local domains pass straight through to the directory
+  const isPlatformDomain =
+    !hostname ||
+    hostname.includes('vercel.app') ||
+    hostname.includes('localhost') ||
+    hostname === '127.0.0.1' ||
+    hostname.endsWith('alternativesolutions.io');
+
   if (isPlatformDomain) {
     return NextResponse.next();
   }
 
-  // 2. CUSTOM DOMAIN ROUTING
-  // Initialize the standard, edge-friendly Supabase client (No SSR cookies needed!)
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
-
-  // Strip 'www.' so the database lookup matches exactly
+  // 2. Normalize custom domain (strip leading www.) and query Supabase
   const cleanHostname = hostname.replace(/^www\./, '');
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  // Ask the database: "Does anyone own this domain?"
-  const { data: storeData } = await supabase
-    .from('storefronts')
-    .select('slug')
-    .eq('custom_domain', cleanHostname)
-    .single();
-
-  if (storeData?.slug) {
-    // Prevent trailing slash double-ups
-    const cleanPath = url.pathname === '/' ? '' : url.pathname;
-    
-    // Found it! Seamlessly rewrite to their specific /[slug] route under the hood
-    return NextResponse.rewrite(
-      new URL(`/${storeData.slug}${cleanPath}`, request.url)
-    );
+  if (!supabaseUrl || !supabaseKey) {
+    console.error('[Middleware] Missing Supabase env vars for custom domain:', cleanHostname);
+    const res = NextResponse.next();
+    res.headers.set('x-storefront-route', 'missing-supabase-env');
+    return res;
   }
 
-  // If no domain is found, pass them through (or you could render a 404)
-  return NextResponse.next();
+  const supabase = createClient(supabaseUrl, supabaseKey);
+
+  // Match either bare root or www. so a legacy row never fails lookup
+  const { data: storeData, error } = await supabase
+    .from('storefronts')
+    .select('slug')
+    .in('custom_domain', [cleanHostname, `www.${cleanHostname}`])
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    console.error('[Middleware] Supabase lookup error:', cleanHostname, error.message);
+    const res = NextResponse.next();
+    res.headers.set('x-storefront-route', `supabase-error:${error.code || 'unknown'}`);
+    return res;
+  }
+
+  if (storeData?.slug) {
+    const slugPrefix = `/${storeData.slug}`;
+    const alreadyPrefixed =
+      url.pathname === slugPrefix || url.pathname.startsWith(`${slugPrefix}/`);
+
+    const targetPath = alreadyPrefixed
+      ? url.pathname
+      : url.pathname === '/'
+        ? slugPrefix
+        : `${slugPrefix}${url.pathname}`;
+
+    const rewriteUrl = request.nextUrl.clone();
+    rewriteUrl.pathname = targetPath;
+
+    const res = NextResponse.rewrite(rewriteUrl);
+    res.headers.set('x-storefront-route', `rewritten:${storeData.slug}`);
+    return res;
+  }
+
+  const res = NextResponse.next();
+  res.headers.set('x-storefront-route', `not-found:${cleanHostname}`);
+  return res;
 }
 
 export const config = {
   matcher: [
-    // Match all paths except static assets
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map)$).*)',
   ],
 };
