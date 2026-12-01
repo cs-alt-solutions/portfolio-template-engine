@@ -1,7 +1,8 @@
 /* src/components/portfolio/UniversalLeadModal.tsx */
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Send, CheckCircle2, AlertCircle, ArrowRight, ArrowLeft } from 'lucide-react';
 import { getFonts } from './content-engine/utils';
 import { THEME_REGISTRY } from '@/utils/themes';
@@ -17,6 +18,8 @@ import {
 import LeadModalFields, { LeadFormState } from './lead-modal/LeadModalFields';
 
 export type { TopicConfig } from './lead-modal/leadModalStyles';
+
+const emptySubscribe = () => () => {};
 
 interface UniversalLeadModalProps {
   isOpen: boolean;
@@ -53,6 +56,12 @@ export default function UniversalLeadModal({
   allowSpecificDate = true,
   topicConfigs,
 }: UniversalLeadModalProps) {
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
   const [step, setStep] = useState<1 | 2>(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -67,6 +76,29 @@ export default function UniversalLeadModal({
     details: '',
   });
 
+  const handleClose = useCallback(() => {
+    setStep(1);
+    setErrorMessage('');
+    onClose();
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') handleClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isOpen, handleClose]);
+
   const effectiveInquiryType =
     inquiryOptions && inquiryOptions.length > 0
       ? inquiryOptions.includes(formData.inquiryType)
@@ -74,7 +106,7 @@ export default function UniversalLeadModal({
         : inquiryOptions[0]
       : 'General Inquiry';
 
-  if (!isOpen) return null;
+  if (!isOpen || !isClient) return null;
 
   const activeTopicConfig = topicConfigs?.[effectiveInquiryType];
   const activeAddons = activeTopicConfig ? activeTopicConfig.addons || [] : addonOptions;
@@ -94,7 +126,6 @@ export default function UniversalLeadModal({
       : true
     : allowSpecificDate;
 
-  // Auto-skip Step 1 if there are no topics/options/date choices to configure
   const hasStepOne =
     (inquiryOptions?.length || 0) > 1 || activeAddons.length > 0 || shouldAskTimeframe;
   const activeStep: 1 | 2 = hasStepOne ? step : 2;
@@ -103,12 +134,7 @@ export default function UniversalLeadModal({
   const fonts = getFonts(activeThemeKey);
   const theme = THEME_REGISTRY[activeThemeKey] || THEME_REGISTRY['industrial'];
   const styles = getLeadModalClasses(activeThemeKey, isLightMode, brandColor || '');
-
-  const handleClose = () => {
-    setStep(1);
-    setErrorMessage('');
-    onClose();
-  };
+  const brandHex = getLeadBrandHex(brandColor || '');
 
   const handleTopicChange = (nextTopic: string) => {
     const nextCfg = topicConfigs?.[nextTopic];
@@ -166,7 +192,7 @@ export default function UniversalLeadModal({
         email: formData.email,
         phone: formData.phone,
         details: combinedDetails,
-        brandColorHex: getLeadBrandHex(brandColor || ''),
+        brandColorHex: brandHex,
         ctaLabel,
         inquiryType: effectiveInquiryType,
         selectedOptions: selectedAddons,
@@ -184,9 +210,10 @@ export default function UniversalLeadModal({
     }
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200"
+      style={{ '--brand-primary': brandHex } as React.CSSProperties}
+      className="fixed inset-0 z-9999 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200"
       onClick={handleClose}
     >
       <div
@@ -224,7 +251,6 @@ export default function UniversalLeadModal({
           </div>
         ) : (
           <div>
-            {/* Clean Minimal Header */}
             <div className="mb-5 pr-10 space-y-1">
               <p className="text-[11px] font-medium tracking-wide text-brand-primary">
                 {businessName}
@@ -232,7 +258,6 @@ export default function UniversalLeadModal({
               <h2 className={`text-2xl md:text-3xl ${fonts.heading}`}>{ctaLabel}</h2>
             </div>
 
-            {/* Sleek Visual 2-Bar Step Indicator */}
             {hasStepOne && (
               <div className="flex items-center gap-2 mb-6" aria-label={`Step ${activeStep} of 2`}>
                 <button
@@ -330,6 +355,7 @@ export default function UniversalLeadModal({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
