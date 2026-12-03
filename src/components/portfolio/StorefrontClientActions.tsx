@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Star, MessageSquare, ExternalLink, Phone } from 'lucide-react';
+import { Star, MessageSquare, ExternalLink } from 'lucide-react';
 import UniversalLeadModal from '@/components/portfolio/UniversalLeadModal';
 import { STOREFRONT_DEFAULTS } from '@/utils/glossary';
 import { getFonts } from './content-engine/utils';
@@ -97,15 +97,6 @@ function resolveReviewLink(
   return null;
 }
 
-function resolvePhoneLink(rawPhone: unknown): { href: string; display: string } | null {
-  if (typeof rawPhone !== 'string') return null;
-  const trimmed = rawPhone.trim();
-  if (!trimmed) return null;
-  const digits = trimmed.replace(/[^\d+]/g, '');
-  if (!digits) return null;
-  return { href: `tel:${digits}`, display: trimmed };
-}
-
 export default function StorefrontClientActions({
   store,
   brandColor,
@@ -148,7 +139,13 @@ export default function StorefrontClientActions({
   const fonts = getFonts(themeStyle);
   const theme = THEME_REGISTRY[themeStyle] || THEME_REGISTRY['industrial'];
   const reviewLink = resolveReviewLink(socialLinks);
-  const phoneLink = resolvePhoneLink(socialLinks.public_phone || store.contact_phone);
+
+  const privateModalPhone =
+    typeof socialLinks.public_phone === 'string' && socialLinks.public_phone.trim()
+      ? socialLinks.public_phone.trim()
+      : typeof store.contact_phone === 'string'
+        ? store.contact_phone.trim()
+        : '';
 
   return (
     <>
@@ -197,16 +194,6 @@ export default function StorefrontClientActions({
                 <MessageSquare className="w-3.5 h-3.5" />
                 <span>{buttonText}</span>
               </button>
-
-              {phoneLink && (
-                <a
-                  href={phoneLink.href}
-                  className={`inline-flex items-center gap-2 px-5 py-3.5 text-xs border transition-all duration-300 cursor-pointer ${theme.pillStyle} ${theme.controlRadius} ${theme.uiLabel}`}
-                >
-                  <Phone className="w-3.5 h-3.5 text-brand-primary" />
-                  <span>{phoneLink.display}</span>
-                </a>
-              )}
             </div>
           </div>
         </section>
@@ -227,7 +214,7 @@ export default function StorefrontClientActions({
               {subtext}
             </p>
 
-            <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
+            <div className="pt-4">
               <button
                 type="button"
                 onClick={() => handleOpenModal(buttonText)}
@@ -235,16 +222,6 @@ export default function StorefrontClientActions({
               >
                 <span>{buttonText}</span>
               </button>
-
-              {phoneLink && (
-                <a
-                  href={phoneLink.href}
-                  className={`inline-flex items-center gap-2 px-6 py-4 text-xs border transition-all duration-300 cursor-pointer ${theme.pillStyle} ${theme.controlRadius} ${theme.uiLabel}`}
-                >
-                  <Phone className="w-3.5 h-3.5 text-brand-primary" />
-                  <span>{phoneLink.display}</span>
-                </a>
-              )}
             </div>
           </div>
         </section>
@@ -257,6 +234,7 @@ export default function StorefrontClientActions({
         businessName={store.business_name || 'Our Team'}
         storefrontSlug={store.slug || 'demo-storefront'}
         contactEmail={store.contact_email || ''}
+        contactPhone={privateModalPhone}
         brandColor={brandColor}
         isLightMode={isLightMode}
         themeStyle={themeStyle}

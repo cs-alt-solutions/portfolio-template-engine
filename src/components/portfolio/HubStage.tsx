@@ -2,26 +2,15 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import HeroEngine, { HeroEngineProps, FocalPoint } from './hero/HeroEngine';
+import HeroEngine, { HeroEngineProps } from './hero/HeroEngine';
 import HubFlow from './content-engine/layouts/HubFlow';
 import { Capability, GalleryItem } from './content-engine/types';
-import { OperationalTerm } from './content-engine/layouts/hub/HubDetailsModal';
-
-interface FramedGalleryItem extends GalleryItem {
-  focalPoint?: FocalPoint;
-  imageFit?: 'cover' | 'contain';
-  imageZoom?: number;
-  heroFocalPoint?: FocalPoint;
-  heroImageFit?: 'cover' | 'contain';
-  heroImageZoom?: number;
-  heroFitAlign?: 'left' | 'center' | 'right';
-  heroFitScale?: number;
-}
+import { OperationalTerm } from './content-engine/layouts/hub/PolicyCard';
 
 interface HubStageProps {
   heroProps: Omit<HeroEngineProps, 'isHubMode'>;
   capabilities: Capability[];
-  galleryItems: FramedGalleryItem[];
+  galleryItems: GalleryItem[];
   operationalTerms?: OperationalTerm[];
   themeStyle: string;
   brandColor: string;
@@ -65,38 +54,35 @@ export default function HubStage({
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
-  const [isFlipped, setIsFlipped] = useState(false);
   const [isLockedByClick, setIsLockedByClick] = useState(false);
 
   useEffect(() => {
-    if (departments.length <= 1 || isHovered || isFlipped || isLockedByClick) return;
+    if (departments.length <= 1 || isHovered || isLockedByClick) return;
     const timer = setInterval(() => {
       setActiveIndex((current) => (current + 1) % departments.length);
-    }, 4000);
+    }, 5000);
     return () => clearInterval(timer);
-  }, [departments.length, isHovered, isFlipped, isLockedByClick]);
+  }, [departments.length, isHovered, isLockedByClick]);
 
   const activeIndexSafe = departments.length > 0 ? Math.min(activeIndex, departments.length - 1) : 0;
   const activeDept = departments[activeIndexSafe];
-  const keepMainHeroStatic = heroProps.store?.hub_hero_static === true;
+  const activeDeptCover =
+    activeDept?.coverImage ||
+    galleryItems.find((g) => g && g.category === activeDept?.title && g.imageUrl)?.imageUrl;
 
-  const vaultCoverItem = galleryItems.find(
-    (g) => g && g.imageUrl && g.category?.toLowerCase() === activeDept?.title?.toLowerCase()
-  );
+  const syncedStore = {
+    ...heroProps.store,
+    hero_image: activeDeptCover || heroProps.store?.hero_image,
+  };
 
-  const activeDeptCover = vaultCoverItem?.imageUrl || activeDept?.coverImage;
-
-  const syncedStore = keepMainHeroStatic
-    ? heroProps.store
-    : {
-        ...heroProps.store,
-        hero_image: activeDeptCover || heroProps.store?.hero_image,
-        hero_focal_point: vaultCoverItem ? (vaultCoverItem.heroFocalPoint || vaultCoverItem.focalPoint) : undefined,
-        hero_image_fit: vaultCoverItem ? (vaultCoverItem.heroImageFit || 'cover') : undefined,
-        hero_image_zoom: vaultCoverItem ? (vaultCoverItem.heroImageZoom ?? 1) : undefined,
-        hero_fit_align: vaultCoverItem?.heroFitAlign || 'center',
-        hero_fit_scale: vaultCoverItem?.heroFitScale ?? 100,
-      };
+  const storeRecord = heroProps.store as Record<string, unknown> | undefined;
+  const socialLinks = storeRecord?.social_links as Record<string, unknown> | undefined;
+  const resolvedPhone =
+    typeof socialLinks?.public_phone === 'string' && socialLinks.public_phone.trim()
+      ? socialLinks.public_phone.trim()
+      : typeof storeRecord?.contact_phone === 'string'
+        ? storeRecord.contact_phone.trim()
+        : '';
 
   const handleSelectDept = (idx: number) => {
     setActiveIndex(idx);
@@ -120,10 +106,10 @@ export default function HubStage({
           businessName={businessName}
           storefrontSlug={storefrontSlug}
           contactEmail={contactEmail}
+          contactPhone={resolvedPhone}
           controlledActiveIndex={activeIndexSafe}
           onSelectIndex={handleSelectDept}
           onHoverChange={setIsHovered}
-          onFlipChange={setIsFlipped}
           hideStageImage={true}
         />
       </div>

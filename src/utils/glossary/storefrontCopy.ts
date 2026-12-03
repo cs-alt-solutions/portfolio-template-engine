@@ -105,6 +105,7 @@ export const LEAD_MODAL_DEFAULTS = {
   EMAIL_PLACEHOLDER: 'jordan@example.com',
   PHONE_LABEL: 'Phone Number',
   PHONE_PLACEHOLDER: '(555) 000-0000',
+  CALL_TEXT_PREFIX: 'Prefer to call or text?',
   SUBMIT_BTN: 'Submit Request',
   SUBMITTING_BTN: 'Transmitting...',
   SUCCESS_HEADING: 'Request Received!',

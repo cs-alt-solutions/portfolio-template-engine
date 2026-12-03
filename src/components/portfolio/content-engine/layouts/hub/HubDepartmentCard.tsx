@@ -61,6 +61,10 @@ export default function HubDepartmentCard({
   const bookingHref = normalizeExternalUrl(department.bookingUrl);
   const bookingText = department.bookingLabel?.trim() || HUB_CARD_DEFAULTS.BOOK_ONLINE_BTN;
 
+  // Hide the top details button when group cards below already act as the details triggers
+  const hasGroupCards = collections.length > 0 || profiles.length > 0;
+  const showTopDetailsBtn = hasDetails && !hasGroupCards;
+
   return (
     <div
       key={department.title}
@@ -123,7 +127,7 @@ export default function HubDepartmentCard({
               </a>
             )}
 
-            {hasDetails && (
+            {showTopDetailsBtn && (
               <button
                 type="button"
                 onClick={onOpenDetails}

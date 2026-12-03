@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Send, CheckCircle2, AlertCircle, ArrowRight, ArrowLeft } from 'lucide-react';
+import { X, Send, CheckCircle2, AlertCircle, ArrowRight, ArrowLeft, Phone } from 'lucide-react';
 import { getFonts } from './content-engine/utils';
 import { THEME_REGISTRY } from '@/utils/themes';
 import { submitStorefrontLead } from '@/actions/submitLead';
@@ -22,6 +22,15 @@ export type { TopicConfig } from './lead-modal/leadModalStyles';
 
 const emptySubscribe = () => () => {};
 
+function resolveModalPhone(rawPhone?: string): { href: string; display: string } | null {
+  if (!rawPhone || typeof rawPhone !== 'string') return null;
+  const trimmed = rawPhone.trim();
+  if (!trimmed) return null;
+  const digits = trimmed.replace(/[^\d+]/g, '');
+  if (!digits) return null;
+  return { href: `tel:${digits}`, display: trimmed };
+}
+
 interface UniversalLeadModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -29,6 +38,7 @@ interface UniversalLeadModalProps {
   businessName: string;
   storefrontSlug?: string;
   contactEmail?: string;
+  contactPhone?: string;
   brandColor?: string;
   isLightMode?: boolean;
   themeStyle?: string;
@@ -48,6 +58,7 @@ export default function UniversalLeadModal({
   businessName = 'Our Team',
   storefrontSlug = 'platform-direct',
   contactEmail = '',
+  contactPhone = '',
   brandColor = 'cyan-500',
   isLightMode = false,
   themeStyle = 'industrial',
@@ -111,7 +122,6 @@ export default function UniversalLeadModal({
 
   if (!isOpen || !isClient) return null;
 
-  // Strictly scope options/timing to the active topic when topicConfigs is supplied (zero bleed-through)
   const hasTopicConfigMap = Boolean(topicConfigs && Object.keys(topicConfigs).length > 0);
   const activeTopicConfig =
     topicConfigs?.[effectiveInquiryType] ?? topicConfigs?.[effectiveInquiryType.trim()];
@@ -137,7 +147,6 @@ export default function UniversalLeadModal({
       : true
     : allowSpecificDate;
 
-  // Skip Step 1 automatically when a pre-selected department has no extra options or timing fields
   const hasStepOne = lockInitialTopic
     ? activeAddons.length > 0 || shouldAskTimeframe
     : (inquiryOptions?.length || 0) > 1 || activeAddons.length > 0 || shouldAskTimeframe;
@@ -148,6 +157,7 @@ export default function UniversalLeadModal({
   const fonts = getFonts(activeThemeKey);
   const theme = THEME_REGISTRY[activeThemeKey] || THEME_REGISTRY['industrial'];
   const styles = getLeadModalClasses(activeThemeKey, isLightMode, brandColor || '');
+  const phoneLink = resolveModalPhone(contactPhone);
 
   const liveCssVars = readBrandCssVars();
   const resolvedPrimaryHex =
@@ -371,6 +381,21 @@ export default function UniversalLeadModal({
                 </div>
               )}
             </form>
+
+            {phoneLink && (
+              <div
+                className={`mt-5 pt-4 border-t ${theme.borderColor} flex items-center justify-center gap-2 text-xs ${theme.mutedText} ${fonts.body}`}
+              >
+                <Phone className="w-3.5 h-3.5 text-brand-primary shrink-0" />
+                <span>{LEAD_MODAL_DEFAULTS.CALL_TEXT_PREFIX}</span>
+                <a
+                  href={phoneLink.href}
+                  className="font-mono font-bold text-brand-primary hover:underline"
+                >
+                  {phoneLink.display}
+                </a>
+              </div>
+            )}
           </div>
         )}
       </div>

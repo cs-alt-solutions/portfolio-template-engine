@@ -31,6 +31,7 @@ interface HubFlowProps {
   businessName?: string;
   storefrontSlug?: string;
   contactEmail?: string;
+  contactPhone?: string;
   controlledActiveIndex?: number;
   onSelectIndex?: (index: number) => void;
   onHoverChange?: (hovered: boolean) => void;
@@ -49,6 +50,7 @@ export default function HubFlow({
   businessName = 'Our Business',
   storefrontSlug = 'platform-direct',
   contactEmail = '',
+  contactPhone = '',
   controlledActiveIndex,
   onSelectIndex,
   onHoverChange,
@@ -158,7 +160,6 @@ export default function HubFlow({
         onMouseEnter={() => handleHover(true)}
         onMouseLeave={() => handleHover(false)}
       >
-        {/* Single-Row Department Bar */}
         <div className="w-full flex flex-wrap items-center justify-center gap-2 md:gap-2.5">
           {departments.map((dept, idx) => {
             const isActive = idx === activeIndexSafe;
@@ -191,7 +192,6 @@ export default function HubFlow({
           })}
         </div>
 
-        {/* Active Department Spotlight */}
         {activeDept && (
           <div className="w-full max-w-6xl mx-auto">
             <HubDepartmentCard
@@ -239,6 +239,7 @@ export default function HubFlow({
         businessName={businessName || 'Our Business'}
         storefrontSlug={storefrontSlug || 'platform-direct'}
         contactEmail={contactEmail || ''}
+        contactPhone={contactPhone}
         brandColor={brandColor || 'brand-primary'}
         isLightMode={isLightMode}
         themeStyle={themeStyle || 'industrial'}
