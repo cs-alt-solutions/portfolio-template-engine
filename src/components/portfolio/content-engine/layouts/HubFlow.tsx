@@ -32,6 +32,7 @@ interface HubFlowProps {
   storefrontSlug?: string;
   contactEmail?: string;
   contactPhone?: string;
+  isStaticHero?: boolean;
   controlledActiveIndex?: number;
   onSelectIndex?: (index: number) => void;
   onHoverChange?: (hovered: boolean) => void;
@@ -51,6 +52,7 @@ export default function HubFlow({
   storefrontSlug = 'platform-direct',
   contactEmail = '',
   contactPhone = '',
+  isStaticHero = false,
   controlledActiveIndex,
   onSelectIndex,
   onHoverChange,
@@ -114,7 +116,7 @@ export default function HubFlow({
   }
 
   const activeDept = departments[activeIndexSafe] || departments[0];
-  const { terms, faqs, photos, profiles, hasSecondaryContent, smartDetailsLabel } =
+  const { coverPhoto, terms, faqs, photos, profiles, hasSecondaryContent, smartDetailsLabel } =
     resolveActiveDepartmentData(activeDept, galleryItems, operationalTerms);
   const deptCollections = extractCollections(photos);
 
@@ -200,6 +202,8 @@ export default function HubFlow({
               hasDetails={photos.length > 0 || hasSecondaryContent}
               hasPhotos={photos.length > 0}
               detailsLabel={smartDetailsLabel}
+              departmentCover={coverPhoto}
+              showCoverInCard={isStaticHero}
               collections={deptCollections}
               profiles={profiles}
               isLightMode={isLightMode}

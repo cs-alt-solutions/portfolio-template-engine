@@ -4,6 +4,7 @@ import { HubPhoto } from './HubStoryGallery';
 
 export interface HubCollectionPhoto extends HubPhoto {
   collection?: string;
+  isCollectionCover?: boolean;
 }
 
 export interface CollectionProfile {
@@ -16,7 +17,6 @@ export interface CollectionProfile {
 export interface HubDepartmentData extends Capability {
   tabLabel?: string;
   ctaLabel?: string;
-  detailsLabel?: string;
   bookingUrl?: string;
   bookingLabel?: string;
   collectionProfiles?: CollectionProfile[];
@@ -52,6 +52,9 @@ export function extractCollections(photos: HubCollectionPhoto[]): PhotoCollectio
     const existing = map.get(key);
     if (existing) {
       existing.count += 1;
+      if (photo.isCollectionCover) {
+        existing.coverPhoto = photo;
+      }
     } else {
       map.set(key, {
         name: raw,
@@ -94,7 +97,6 @@ export function mergeCollectionsWithProfiles(
   const seen = new Set<string>();
   const merged: MergedSpotlightEntry[] = [];
 
-  // 1. Respect explicit HQ profile order first (e.g., Amie Grant -> Joseph Menicocci)
   for (const profile of validProfiles) {
     const key = profile.name.trim().toLowerCase();
     if (seen.has(key)) continue;
@@ -111,7 +113,6 @@ export function mergeCollectionsWithProfiles(
     });
   }
 
-  // 2. Append any photo-only collections that don't have a profile yet
   for (const col of collections) {
     const key = col.name.trim().toLowerCase();
     if (seen.has(key)) continue;

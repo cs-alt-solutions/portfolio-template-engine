@@ -10,6 +10,7 @@ export interface FramedGalleryItem extends GalleryItem {
   imageFit?: 'cover' | 'contain';
   imageZoom?: number;
   collection?: string;
+  isCollectionCover?: boolean;
 }
 
 export const slugifyDept = (text: string) =>
@@ -136,13 +137,11 @@ export function resolveActiveDepartmentData(
   const safeGallery = Array.isArray(galleryItems) ? galleryItems : [];
   const safeTerms = Array.isArray(operationalTerms) ? operationalTerms.filter((t) => t && t.title) : [];
 
-  // Department-specific policies (exclude storewide ALL rules & FAQs)
   const terms = safeTerms.filter((t) => {
     if (!t.appliesTo || t.appliesTo === 'ALL' || t.type === 'faq') return false;
     return t.appliesTo.trim().toLowerCase() === activeDeptKey;
   });
 
-  // Merge Logistics-tagged FAQs + legacy cap.faqs (deduplicated)
   const seenFaqKeys = new Set<string>();
   const faqs: DepartmentFaq[] = [];
 
@@ -171,14 +170,28 @@ export function resolveActiveDepartmentData(
     faqs.push({ question: f.question.trim(), answer: f.answer.trim() });
   }
 
-  const photos: HubCollectionPhoto[] = safeGallery
-    .filter(
-      (g) =>
-        g &&
-        g.imageUrl &&
-        g.isVisible !== false &&
-        g.category?.trim().toLowerCase() === activeDeptKey
-    )
+  const allDeptItems = safeGallery.filter(
+    (g) => g && g.imageUrl && g.category?.trim().toLowerCase() === activeDeptKey
+  );
+
+  // Primary department cover (index 0 in folder even if hidden from gallery, or legacy coverImage)
+  const firstCoverRaw = allDeptItems[0];
+  const coverPhoto: HubCollectionPhoto | undefined = firstCoverRaw
+    ? {
+        url: firstCoverRaw.imageUrl,
+        title: firstCoverRaw.title?.trim() || '',
+        description: '',
+        collection: firstCoverRaw.collection?.trim() || '',
+        focalPoint: firstCoverRaw.focalPoint,
+        imageFit: firstCoverRaw.imageFit,
+        imageZoom: firstCoverRaw.imageZoom,
+      }
+    : activeDept?.coverImage
+      ? { url: activeDept.coverImage }
+      : undefined;
+
+  const photos: HubCollectionPhoto[] = allDeptItems
+    .filter((g) => g.isVisible !== false)
     .map((g) => {
       const cleanDesc =
         g.description && g.description.trim().toLowerCase() !== activeDeptKey
@@ -189,6 +202,7 @@ export function resolveActiveDepartmentData(
         title: g.title?.trim() || '',
         description: cleanDesc,
         collection: g.collection?.trim() || '',
+        isCollectionCover: g.isCollectionCover === true,
         focalPoint: g.focalPoint,
         imageFit: g.imageFit,
         imageZoom: g.imageZoom,
@@ -214,5 +228,5 @@ export function resolveActiveDepartmentData(
             ? 'Details & Info'
             : 'Policies & Details');
 
-  return { terms, faqs, photos, profiles, hasSecondaryContent, smartDetailsLabel };
+  return { coverPhoto, terms, faqs, photos, profiles, hasSecondaryContent, smartDetailsLabel };
 }

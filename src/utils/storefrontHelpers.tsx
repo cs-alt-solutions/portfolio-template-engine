@@ -15,6 +15,7 @@ export interface FormattedGalleryItem {
   description?: string;
   category?: string;
   collection?: string;
+  isCollectionCover?: boolean;
   price?: string;
   isVisible?: boolean;
   isRaw?: boolean;
@@ -95,13 +96,13 @@ const YoutubeIcon = ({ size = 24, ...props }: CustomIconProps) => (
   </svg>
 );
 
-const SOCIAL_META: Record<string, { base: string; icon: React.ElementType }> = {
-  instagram: { base: 'https://instagram.com/', icon: InstagramIcon },
-  facebook: { base: 'https://facebook.com/', icon: FacebookIcon },
-  twitter: { base: 'https://x.com/', icon: TwitterIcon },
-  linkedin: { base: 'https://linkedin.com/in/', icon: LinkedinIcon },
-  youtube: { base: 'https://youtube.com/@', icon: YoutubeIcon },
-  telegram: { base: 'https://t.me/', icon: Send },
+const SOCIAL_META: Record<string, { base: string; domainPattern: RegExp; icon: React.ElementType }> = {
+  instagram: { base: 'https://instagram.com/', domainPattern: /^(www\.)?instagram\.com\//i, icon: InstagramIcon },
+  facebook: { base: 'https://facebook.com/', domainPattern: /^(www\.)?(facebook\.com|fb\.com)\//i, icon: FacebookIcon },
+  twitter: { base: 'https://x.com/', domainPattern: /^(www\.)?(x\.com|twitter\.com)\//i, icon: TwitterIcon },
+  linkedin: { base: 'https://linkedin.com/in/', domainPattern: /^(www\.)?linkedin\.com\//i, icon: LinkedinIcon },
+  youtube: { base: 'https://youtube.com/@', domainPattern: /^(www\.)?(youtube\.com|youtu\.be)\//i, icon: YoutubeIcon },
+  telegram: { base: 'https://t.me/', domainPattern: /^(www\.)?t\.me\//i, icon: Send },
 };
 
 const LEGACY_COLOR_MAP: Record<string, string> = {
@@ -120,13 +121,26 @@ export function getHexValue(val: string): string {
   return LEGACY_COLOR_MAP[val] || '#06b6d4';
 }
 
-export function buildActiveSocials(rawSocialLinks: Record<string, unknown> | null | undefined): SocialPlatform[] {
+function resolveSocialUrl(
+  rawHandle: string,
+  meta: { base: string; domainPattern: RegExp }
+): string {
+  const trimmed = rawHandle.trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (meta.domainPattern.test(trimmed)) return `https://${trimmed}`;
+  const clean = trimmed.replace(/^[@/]+/, '');
+  return `${meta.base}${clean}`;
+}
+
+export function buildActiveSocials(
+  rawSocialLinks: Record<string, unknown> | null | undefined
+): SocialPlatform[] {
   return Object.entries(rawSocialLinks || {})
-    .filter((entry) => !!entry[1])
+    .filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1].trim() !== '')
     .map(([platform, handle]) => {
       const meta = SOCIAL_META[platform];
       if (!meta) return null;
-      return { name: platform, url: `${meta.base}${handle}`, Icon: meta.icon };
+      return { name: platform, url: resolveSocialUrl(handle, meta), Icon: meta.icon };
     })
     .filter((item): item is SocialPlatform => item !== null);
 }
@@ -143,6 +157,7 @@ export function formatGalleryItems(rawGallery: unknown): FormattedGalleryItem[] 
       description: obj.description || obj.category,
       category: obj.category,
       collection: obj.collection,
+      isCollectionCover: obj.isCollectionCover === true,
       price: obj.price,
       isVisible: obj.isVisible,
       isRaw: obj.isRaw,

@@ -19,6 +19,7 @@ export const HUB_CARD_DEFAULTS = {
   GROUP_PHOTOS_ONLY: 'View Photos',
   GROUP_INFO_ONLY: 'View Details',
   MORE_HIGHLIGHTS_SUFFIX: 'more',
+  SHOW_LESS_HIGHLIGHTS: 'Show less',
 };
 
 export const LOOKBOOK_DEFAULTS = {

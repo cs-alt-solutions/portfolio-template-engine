@@ -56,6 +56,8 @@ export default function HubStage({
   const [isHovered, setIsHovered] = useState(false);
   const [isLockedByClick, setIsLockedByClick] = useState(false);
 
+  const isStaticHero = heroProps.store?.hub_hero_static === true;
+
   useEffect(() => {
     if (departments.length <= 1 || isHovered || isLockedByClick) return;
     const timer = setInterval(() => {
@@ -68,11 +70,16 @@ export default function HubStage({
   const activeDept = departments[activeIndexSafe];
   const activeDeptCover =
     activeDept?.coverImage ||
-    galleryItems.find((g) => g && g.category === activeDept?.title && g.imageUrl)?.imageUrl;
+    galleryItems.find(
+      (g) => g && g.category?.trim().toLowerCase() === activeDept?.title?.trim().toLowerCase() && g.imageUrl
+    )?.imageUrl;
 
+  // Keep main Core hero_image locked when Keep Main Hero Static is ON; otherwise sync with active department cover
   const syncedStore = {
     ...heroProps.store,
-    hero_image: activeDeptCover || heroProps.store?.hero_image,
+    hero_image: isStaticHero
+      ? heroProps.store?.hero_image
+      : activeDeptCover || heroProps.store?.hero_image,
   };
 
   const storeRecord = heroProps.store as Record<string, unknown> | undefined;
@@ -107,6 +114,7 @@ export default function HubStage({
           storefrontSlug={storefrontSlug}
           contactEmail={contactEmail}
           contactPhone={resolvedPhone}
+          isStaticHero={isStaticHero}
           controlledActiveIndex={activeIndexSafe}
           onSelectIndex={handleSelectDept}
           onHoverChange={setIsHovered}
