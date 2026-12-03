@@ -5,6 +5,8 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import UniversalLeadModal from '../../UniversalLeadModal';
 import { getFonts } from '../utils';
 import { THEME_REGISTRY } from '@/utils/themes';
+import { STOREFRONT_UI } from '@/utils/responsive';
+import { HUB_CARD_DEFAULTS } from '@/utils/glossary';
 import HubDepartmentCard from './hub/HubDepartmentCard';
 import HubDetailsModal, { OperationalTerm } from './hub/HubDetailsModal';
 import { HubDepartmentData, extractCollections } from './hub/hubCollections';
@@ -76,6 +78,8 @@ export default function HubFlow({
   const directLightBrand = detectLightColor(brandColor);
   const [probedLightBrand, setProbedLightBrand] = useState(false);
   const brandProbeRef = useRef<HTMLSpanElement | null>(null);
+  const tabBarRef = useRef<HTMLDivElement | null>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const probeKey = `${brandColor}|${themeStyle}`;
 
   const fonts = getFonts(themeStyle || 'industrial');
@@ -91,6 +95,18 @@ export default function HubFlow({
     }, 4500);
     return () => clearInterval(timer);
   }, [isControlled, departments.length, isPaused, isDetailsOpen, isModalOpen]);
+
+  // Auto-center active tab in mobile swipe strip
+  useEffect(() => {
+    const container = tabBarRef.current;
+    const activeBtn = tabRefs.current[activeIndexSafe];
+    if (!container || !activeBtn) return;
+    if (container.scrollWidth <= container.clientWidth) return;
+
+    const targetScroll =
+      activeBtn.offsetLeft - container.clientWidth / 2 + activeBtn.clientWidth / 2;
+    container.scrollTo({ left: Math.max(0, targetScroll), behavior: 'smooth' });
+  }, [activeIndexSafe]);
 
   useEffect(() => {
     if (directLightBrand !== null || !probeKey) return;
@@ -143,26 +159,31 @@ export default function HubFlow({
   };
 
   const modalDept = selectedDept || activeDept;
-  const modalDeptTitle = modalDept?.title?.trim() || 'General Inquiry';
+  const modalDeptTitle = modalDept?.title?.trim() || HUB_CARD_DEFAULTS.QUICK_INQUIRY_BTN;
   const inquiryTopicList = [
     modalDeptTitle,
     ...departments.map((d) => d.title.trim()).filter((t) => t && t !== modalDeptTitle),
   ];
 
   const activePill = isLightBrand
-    ? 'bg-brand-primary text-zinc-950 border-brand-primary shadow-lg shadow-brand-primary/20 scale-[1.02]'
-    : 'bg-brand-primary text-white border-brand-primary shadow-lg shadow-brand-primary/25 scale-[1.02]';
+    ? 'bg-brand-primary text-zinc-950 border-brand-primary shadow-md shadow-brand-primary/20'
+    : 'bg-brand-primary text-white border-brand-primary shadow-md shadow-brand-primary/25';
 
   return (
-    <div className="w-full pb-16 md:pb-24 px-4 md:px-8 relative z-20">
+    <div className={STOREFRONT_UI.SECTION.HUB_WRAPPER}>
       <span ref={brandProbeRef} aria-hidden="true" className="sr-only bg-brand-primary pointer-events-none" />
 
       <div
-        className="w-full mx-auto relative z-30 pt-6 md:pt-8 flex flex-col items-center gap-5"
+        className={STOREFRONT_UI.SECTION.HUB_STAGE_STACK}
         onMouseEnter={() => handleHover(true)}
         onMouseLeave={() => handleHover(false)}
       >
-        <div className="w-full flex flex-wrap items-center justify-center gap-2 md:gap-2.5">
+        <div
+          ref={tabBarRef}
+          role="tablist"
+          aria-label="Storefront Departments"
+          className={STOREFRONT_UI.TABS.SWIPE_BAR}
+        >
           {departments.map((dept, idx) => {
             const isActive = idx === activeIndexSafe;
             const indexLabel = idx + 1 < 10 ? `0${idx + 1}` : `${idx + 1}`;
@@ -171,9 +192,14 @@ export default function HubFlow({
             return (
               <button
                 key={idx}
+                ref={(el) => {
+                  tabRefs.current[idx] = el;
+                }}
                 type="button"
+                role="tab"
+                aria-selected={isActive}
                 onClick={() => handleSelect(idx)}
-                className={`px-4 py-2.5 border text-[11px] whitespace-nowrap transition-all duration-300 flex items-center gap-2.5 cursor-pointer ${theme.controlRadius} ${theme.uiLabel} ${
+                className={`${STOREFRONT_UI.TABS.SWIPE_PILL} ${theme.controlRadius} ${theme.uiLabel} ${
                   isActive ? activePill : theme.pillStyle
                 }`}
               >
@@ -239,7 +265,7 @@ export default function HubFlow({
         key={modalDeptTitle}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        ctaLabel={modalDept?.ctaLabel?.trim() || 'Quick Inquiry'}
+        ctaLabel={modalDept?.ctaLabel?.trim() || HUB_CARD_DEFAULTS.QUICK_INQUIRY_BTN}
         businessName={businessName || 'Our Business'}
         storefrontSlug={storefrontSlug || 'platform-direct'}
         contactEmail={contactEmail || ''}

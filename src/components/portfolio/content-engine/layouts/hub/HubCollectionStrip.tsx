@@ -5,6 +5,7 @@
 import React, { useState } from 'react';
 import { ArrowUpRight, Images, FileText, ChevronDown, ChevronUp } from 'lucide-react';
 import { ThemeDefinition } from '@/utils/themes';
+import { STOREFRONT_UI } from '@/utils/responsive';
 import { HUB_CARD_DEFAULTS } from '@/utils/glossary';
 import { getThemeBullet } from '../../utils';
 import {
@@ -31,11 +32,6 @@ function getBulletGridClass(count: number): string {
   return 'grid-cols-1 md:grid-cols-3';
 }
 
-function getGroupCardGridClass(count: number): string {
-  if (count <= 1) return 'grid-cols-1 max-w-2xl';
-  return 'grid-cols-1 md:grid-cols-2';
-}
-
 export default function HubCollectionStrip({
   bullets,
   collections,
@@ -55,14 +51,14 @@ export default function HubCollectionStrip({
     if (visibleBullets.length === 0) return null;
 
     return (
-      <div className={`grid ${getBulletGridClass(visibleBullets.length)} gap-3 pt-5 border-t ${theme.borderColor}`}>
+      <div className={`grid ${getBulletGridClass(visibleBullets.length)} gap-3 pt-4 md:pt-5 border-t ${theme.borderColor}`}>
         {visibleBullets.map((bullet, bIdx) => (
           <div
             key={bIdx}
-            className={`p-4 border flex items-start gap-3 ${theme.controlRadius} ${theme.subCardStyle}`}
+            className={`${STOREFRONT_UI.CARD.BULLET_PAD} border ${theme.controlRadius} ${theme.subCardStyle}`}
           >
             {getThemeBullet(themeStyle, 'text-brand-primary')}
-            <span className={`text-xs md:text-sm leading-relaxed ${fonts.body}`}>
+            <span className={`${STOREFRONT_UI.TYPE.BODY} ${fonts.body}`}>
               {bullet}
             </span>
           </div>
@@ -94,9 +90,12 @@ export default function HubCollectionStrip({
     setExpandedCards((prev) => ({ ...prev, [cardName]: !prev[cardName] }));
   };
 
+  const gridClass =
+    spotlightCards.length <= 1 ? 'grid-cols-1 max-w-2xl' : STOREFRONT_UI.CARD.GROUP_GRID;
+
   return (
-    <div className={`pt-5 border-t ${theme.borderColor} space-y-4`}>
-      <div className={`grid ${getGroupCardGridClass(spotlightCards.length)} gap-4`}>
+    <div className={`pt-4 md:pt-5 border-t ${theme.borderColor} space-y-3.5 md:space-y-4`}>
+      <div className={gridClass}>
         {spotlightCards.map((card) => {
           const cover = card.coverPhoto;
           const fp = cover?.focalPoint || { x: 50, y: 50 };
@@ -126,12 +125,12 @@ export default function HubCollectionStrip({
                   onSelectCollection(card.name);
                 }
               }}
-              className={`group text-left p-4 md:p-5 border transition-all duration-300 hover:border-brand-primary/60 flex flex-col gap-3.5 cursor-pointer ${theme.controlRadius} ${theme.subCardStyle}`}
+              className={`group text-left ${STOREFRONT_UI.CARD.SUBCARD_PAD} border transition-all duration-300 hover:border-brand-primary/60 cursor-pointer ${theme.controlRadius} ${theme.subCardStyle}`}
             >
-              <div className="flex flex-col sm:flex-row items-start gap-4 w-full">
+              <div className="flex flex-row items-start gap-3.5 sm:gap-4 w-full">
                 {cover && (
                   <div
-                    className={`relative w-full sm:w-28 aspect-16/10 sm:aspect-square shrink-0 overflow-hidden border ${theme.borderColor} bg-black/30 ${theme.controlRadius}`}
+                    className={`${STOREFRONT_UI.CARD.THUMB_SQUARE} border ${theme.borderColor} bg-black/30 ${theme.controlRadius}`}
                   >
                     <img
                       src={cover.url}
@@ -147,10 +146,10 @@ export default function HubCollectionStrip({
                   </div>
                 )}
 
-                <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <h4 className={`text-base md:text-lg leading-snug ${fonts.heading}`}>
+                      <h4 className={`${STOREFRONT_UI.TYPE.SUBCARD_H4} ${fonts.heading}`}>
                         {card.name}
                       </h4>
                       {card.subtitle && (
@@ -206,7 +205,7 @@ export default function HubCollectionStrip({
                 </div>
               )}
 
-              <div className="mt-auto inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-brand-primary pt-1">
+              <div className="mt-auto inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-brand-primary pt-0.5">
                 {card.photoCount > 0 ? <Images className="w-3 h-3" /> : <FileText className="w-3 h-3" />}
                 <span>{ctaCue}</span>
               </div>
@@ -220,7 +219,7 @@ export default function HubCollectionStrip({
           {remainingBullets.slice(0, 4).map((bullet, idx) => (
             <div
               key={idx}
-              className={`p-3.5 border flex items-start gap-2.5 ${theme.controlRadius} ${theme.subCardStyle}`}
+              className={`${STOREFRONT_UI.CARD.BULLET_PAD} border ${theme.controlRadius} ${theme.subCardStyle}`}
             >
               {getThemeBullet(themeStyle, 'text-brand-primary')}
               <span className={`text-xs leading-relaxed ${fonts.body}`}>{bullet}</span>

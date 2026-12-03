@@ -5,6 +5,7 @@
 import React from 'react';
 import { ArrowRight, Sparkles, Images, FileText, ExternalLink } from 'lucide-react';
 import { THEME_REGISTRY, ThemeDefinition } from '@/utils/themes';
+import { STOREFRONT_UI } from '@/utils/responsive';
 import { HUB_CARD_DEFAULTS } from '@/utils/glossary';
 import HubCollectionStrip from './HubCollectionStrip';
 import {
@@ -68,7 +69,7 @@ export default function HubDepartmentCard({
   const bookingText = department.bookingLabel?.trim() || HUB_CARD_DEFAULTS.BOOK_ONLINE_BTN;
 
   const hasGroupCards = collections.length > 0 || profiles.length > 0;
-  const renderCardCover = Boolean(showCoverInCard && departmentCover?.url);
+  const renderCardCover = Boolean(showCoverInCard && departmentCover?.url && !hasGroupCards);
   const showTopDetailsBtn = hasDetails && !hasGroupCards && !renderCardCover;
 
   const coverFp = departmentCover?.focalPoint || { x: 50, y: 50 };
@@ -80,11 +81,10 @@ export default function HubDepartmentCard({
       key={department.title}
       className={`overflow-hidden animate-in fade-in duration-300 ${theme.surfaceRadius} ${theme.surfaceStyle}`}
     >
-      <div className="p-6 md:p-8 flex flex-col gap-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          {/* Left: Department Eyebrow, Title, Description & Action Buttons */}
+      <div className={STOREFRONT_UI.CARD.SPOTLIGHT_PAD}>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 lg:gap-6">
           <div className="space-y-4 max-w-2xl flex-1">
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2.5">
                 <div
                   className={`inline-flex items-center gap-1.5 px-3 py-1 text-[10px] font-mono uppercase tracking-widest border ${theme.controlRadius} ${theme.chipStyle}`}
@@ -104,24 +104,24 @@ export default function HubDepartmentCard({
                 )}
               </div>
 
-              <h3 className={`text-2xl md:text-4xl leading-tight ${fonts.heading}`}>
+              <h3 className={`${STOREFRONT_UI.TYPE.CARD_H3} ${fonts.heading}`}>
                 {department.title}
               </h3>
 
               {department.description && (
                 <p
-                  className={`text-sm md:text-base leading-relaxed whitespace-pre-line ${theme.mutedText} ${fonts.body}`}
+                  className={`${STOREFRONT_UI.TYPE.LEAD} whitespace-pre-line ${theme.mutedText} ${fonts.body}`}
                 >
                   {department.description}
                 </p>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={onInquire}
-                className={`inline-flex items-center justify-center gap-2 px-6 py-3.5 text-xs border transition-all cursor-pointer ${theme.controlRadius} ${theme.uiLabel} ${primaryBtn}`}
+                className={`${STOREFRONT_UI.BUTTON.PRIMARY} ${theme.controlRadius} ${theme.uiLabel} ${primaryBtn}`}
               >
                 <span>{ctaText}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -132,7 +132,7 @@ export default function HubDepartmentCard({
                   href={bookingHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`inline-flex items-center justify-center gap-2 px-5 py-3.5 text-xs border transition-all shadow-sm cursor-pointer ${theme.controlRadius} ${theme.uiLabel} ${theme.pillStyle}`}
+                  className={`${STOREFRONT_UI.BUTTON.SECONDARY} ${theme.controlRadius} ${theme.uiLabel} ${theme.pillStyle}`}
                 >
                   <span>{bookingText}</span>
                   <ExternalLink className="w-3.5 h-3.5 text-brand-primary" />
@@ -143,7 +143,7 @@ export default function HubDepartmentCard({
                 <button
                   type="button"
                   onClick={onOpenDetails}
-                  className={`inline-flex items-center justify-center gap-2 px-5 py-3.5 text-xs border transition-all shadow-sm cursor-pointer ${theme.controlRadius} ${theme.uiLabel} ${theme.pillStyle}`}
+                  className={`${STOREFRONT_UI.BUTTON.SECONDARY} ${theme.controlRadius} ${theme.uiLabel} ${theme.pillStyle}`}
                 >
                   {hasPhotos ? (
                     <Images className="w-4 h-4 text-brand-primary" />
@@ -156,12 +156,11 @@ export default function HubDepartmentCard({
             </div>
           </div>
 
-          {/* Right: Department Primary Cover (active when Main Hero is locked static) */}
           {renderCardCover && departmentCover && (
             <button
               type="button"
               onClick={onOpenDetails}
-              className={`group relative w-full lg:w-88 aspect-16/10 shrink-0 overflow-hidden border ${theme.borderColor} bg-black/40 shadow-lg cursor-pointer ${theme.surfaceRadius}`}
+              className={`group ${STOREFRONT_UI.CARD.COVER_ASIDE} border ${theme.borderColor} bg-black/40 shadow-lg cursor-pointer ${theme.surfaceRadius}`}
             >
               {isCoverContain ? (
                 <>
