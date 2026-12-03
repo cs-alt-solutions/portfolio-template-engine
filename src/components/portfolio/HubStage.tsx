@@ -55,16 +55,37 @@ export default function HubStage({
   const [activeIndex, setActiveIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [isLockedByClick, setIsLockedByClick] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
 
-  const isStaticHero = heroProps.store?.hub_hero_static === true;
+  const storeRecord = heroProps.store as Record<string, unknown> | undefined;
+  const socialLinks = storeRecord?.social_links as Record<string, unknown> | undefined;
+  const isStaticHero = storeRecord?.hub_hero_static === true;
+  const isAutoCycleEnabled = socialLinks?.hub_auto_cycle !== false;
 
   useEffect(() => {
-    if (departments.length <= 1 || isHovered || isLockedByClick) return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const syncViewport = () => setIsMobileViewport(mq.matches);
+    syncViewport();
+    mq.addEventListener('change', syncViewport);
+    return () => mq.removeEventListener('change', syncViewport);
+  }, []);
+
+  // Auto-cycle only on desktop when explicitly enabled and not yet clicked/hovered
+  useEffect(() => {
+    if (
+      !isAutoCycleEnabled ||
+      isMobileViewport ||
+      departments.length <= 1 ||
+      isHovered ||
+      isLockedByClick
+    ) {
+      return;
+    }
     const timer = setInterval(() => {
       setActiveIndex((current) => (current + 1) % departments.length);
     }, 5000);
     return () => clearInterval(timer);
-  }, [departments.length, isHovered, isLockedByClick]);
+  }, [isAutoCycleEnabled, isMobileViewport, departments.length, isHovered, isLockedByClick]);
 
   const activeIndexSafe = departments.length > 0 ? Math.min(activeIndex, departments.length - 1) : 0;
   const activeDept = departments[activeIndexSafe];
@@ -74,7 +95,6 @@ export default function HubStage({
       (g) => g && g.category?.trim().toLowerCase() === activeDept?.title?.trim().toLowerCase() && g.imageUrl
     )?.imageUrl;
 
-  // Keep main Core hero_image locked when Keep Main Hero Static is ON; otherwise sync with active department cover
   const syncedStore = {
     ...heroProps.store,
     hero_image: isStaticHero
@@ -82,8 +102,6 @@ export default function HubStage({
       : activeDeptCover || heroProps.store?.hero_image,
   };
 
-  const storeRecord = heroProps.store as Record<string, unknown> | undefined;
-  const socialLinks = storeRecord?.social_links as Record<string, unknown> | undefined;
   const resolvedPhone =
     typeof socialLinks?.public_phone === 'string' && socialLinks.public_phone.trim()
       ? socialLinks.public_phone.trim()
@@ -115,6 +133,7 @@ export default function HubStage({
           contactEmail={contactEmail}
           contactPhone={resolvedPhone}
           isStaticHero={isStaticHero}
+          autoCycle={isAutoCycleEnabled && !isMobileViewport}
           controlledActiveIndex={activeIndexSafe}
           onSelectIndex={handleSelectDept}
           onHoverChange={setIsHovered}

@@ -20,6 +20,13 @@ export const HUB_CARD_DEFAULTS = {
   GROUP_INFO_ONLY: 'View Details',
   MORE_HIGHLIGHTS_SUFFIX: 'more',
   SHOW_LESS_HIGHLIGHTS: 'Show less',
+  MOBILE_MENU_LABEL: 'Menu',
+  MOBILE_DRAWER_EYEBROW: 'Quick Navigation',
+  MOBILE_DRAWER_DEPTS: 'Departments',
+  MOBILE_DRAWER_SECTIONS: 'On This Page',
+  MOBILE_NAV_EVENTS: 'Upcoming Events',
+  MOBILE_NAV_ABOUT: 'About Us',
+  MOBILE_NAV_CONTACT: 'Reviews & Contact',
 };
 
 export const LOOKBOOK_DEFAULTS = {
