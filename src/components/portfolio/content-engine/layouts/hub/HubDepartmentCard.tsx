@@ -4,6 +4,7 @@
 import React from 'react';
 import { ArrowRight, Sparkles, Images, FileText, ExternalLink } from 'lucide-react';
 import { THEME_REGISTRY, ThemeDefinition } from '@/utils/themes';
+import { HUB_CARD_DEFAULTS } from '@/utils/glossary';
 import HubCollectionStrip from './HubCollectionStrip';
 import {
   CollectionProfile,
@@ -35,7 +36,7 @@ export default function HubDepartmentCard({
   index,
   hasDetails,
   hasPhotos = true,
-  detailsLabel = 'Photos & Details',
+  detailsLabel = HUB_CARD_DEFAULTS.DETAILS_BTN,
   collections = [],
   profiles = [],
   isLightMode,
@@ -55,10 +56,10 @@ export default function HubDepartmentCard({
 
   const priceAccent = isLightMode && isLightBrand ? 'text-zinc-900' : 'text-brand-primary';
   const indexLabel = index + 1 < 10 ? `0${index + 1}` : `${index + 1}`;
-  const ctaText = department.ctaLabel?.trim() || 'Quick Inquiry';
+  const ctaText = department.ctaLabel?.trim() || HUB_CARD_DEFAULTS.QUICK_INQUIRY_BTN;
   const resolvedDetailsLabel = department.detailsLabel?.trim() || detailsLabel;
   const bookingHref = normalizeExternalUrl(department.bookingUrl);
-  const bookingText = department.bookingLabel?.trim() || 'Book Online';
+  const bookingText = department.bookingLabel?.trim() || HUB_CARD_DEFAULTS.BOOK_ONLINE_BTN;
 
   return (
     <div
@@ -73,7 +74,9 @@ export default function HubDepartmentCard({
                 className={`inline-flex items-center gap-1.5 px-3 py-1 text-[10px] font-mono uppercase tracking-widest border ${theme.controlRadius} ${theme.chipStyle}`}
               >
                 <Sparkles className="w-3 h-3 text-brand-primary" />
-                <span>Department {indexLabel}</span>
+                <span>
+                  {HUB_CARD_DEFAULTS.DEPARTMENT_PREFIX} {indexLabel}
+                </span>
               </div>
 
               {department.price && (

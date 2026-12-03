@@ -3,8 +3,9 @@
 'use client';
 
 import React from 'react';
-import { ArrowUpRight, Images, UserRound } from 'lucide-react';
+import { ArrowUpRight, Images, FileText } from 'lucide-react';
 import { ThemeDefinition } from '@/utils/themes';
+import { HUB_CARD_DEFAULTS } from '@/utils/glossary';
 import { getThemeBullet } from '../../utils';
 import {
   CollectionProfile,
@@ -42,7 +43,6 @@ export default function HubCollectionStrip({
   const cleanBullets = (bullets || []).filter(Boolean);
   const mergedEntries = mergeCollectionsWithProfiles(collections, profiles);
 
-  // Standard department (no sub-collections or profiles): up to 4 clean highlight cards
   if (mergedEntries.length === 0) {
     const visibleBullets = cleanBullets.slice(0, 4);
     if (visibleBullets.length === 0) return null;
@@ -64,7 +64,6 @@ export default function HubCollectionStrip({
     );
   }
 
-  // Backwards-compatible bullet fallback if a collection has no dedicated profile bio yet
   const matchedBulletIndices = new Set<number>();
   const spotlightCards = mergedEntries.map((entry) => {
     let bio = entry.bio;
@@ -96,10 +95,10 @@ export default function HubCollectionStrip({
 
           const ctaCue =
             card.photoCount > 0 && card.bio
-              ? `Bio & Work (${card.photoCount})`
+              ? `${HUB_CARD_DEFAULTS.GROUP_PHOTOS_DETAILS} (${card.photoCount})`
               : card.photoCount > 0
-                ? `View Work (${card.photoCount})`
-                : 'Read Full Bio';
+                ? `${HUB_CARD_DEFAULTS.GROUP_PHOTOS_ONLY} (${card.photoCount})`
+                : HUB_CARD_DEFAULTS.GROUP_INFO_ONLY;
 
           return (
             <button
@@ -150,7 +149,6 @@ export default function HubCollectionStrip({
                 </div>
               </div>
 
-              {/* Grouped Highlights / Specialties specific to this Artist or Project */}
               {previewHighlights.length > 0 && (
                 <div className={`flex flex-wrap items-center gap-1.5 pt-2.5 border-t ${theme.borderColor}`}>
                   {previewHighlights.map((hl, idx) => (
@@ -164,15 +162,14 @@ export default function HubCollectionStrip({
                   ))}
                   {extraHighlightCount > 0 && (
                     <span className="text-[10px] font-mono opacity-65 px-1">
-                      +{extraHighlightCount} more
+                      +{extraHighlightCount} {HUB_CARD_DEFAULTS.MORE_HIGHLIGHTS_SUFFIX}
                     </span>
                   )}
                 </div>
               )}
 
-              {/* Action Footer */}
               <div className="mt-auto inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-brand-primary pt-1">
-                {card.photoCount > 0 ? <Images className="w-3 h-3" /> : <UserRound className="w-3 h-3" />}
+                {card.photoCount > 0 ? <Images className="w-3 h-3" /> : <FileText className="w-3 h-3" />}
                 <span>{ctaCue}</span>
               </div>
             </button>
@@ -180,7 +177,6 @@ export default function HubCollectionStrip({
         })}
       </div>
 
-      {/* General Department Highlights (optional, shown cleanly underneath Spotlight Cards) */}
       {remainingBullets.length > 0 && (
         <div className={`grid ${getGridClass(remainingBullets.slice(0, 4).length)} gap-3`}>
           {remainingBullets.slice(0, 4).map((bullet, idx) => (
