@@ -18,7 +18,7 @@ interface StorefrontClientActionsProps {
     lead_inquiry_types?: string[];
     engine_mode?: string;
     content_layout?: string;
-    social_links?: Record<string, string | undefined> | null;
+    social_links?: Record<string, string | boolean | undefined> | null;
     [key: string]: unknown;
   };
   brandColor: string;
@@ -27,25 +27,71 @@ interface StorefrontClientActionsProps {
   themeStyle?: string;
 }
 
-function normalizeUrl(raw?: string): string | null {
-  if (!raw || typeof raw !== 'string') return null;
+function normalizePlatformUrl(
+  raw: unknown,
+  platform: 'facebook' | 'instagram' | 'generic'
+): string | null {
+  if (typeof raw !== 'string') return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
+
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
+
+  if (platform === 'facebook') {
+    if (/^(www\.)?(facebook\.com|fb\.com)\//i.test(trimmed)) {
+      return `https://${trimmed}`;
+    }
+    const clean = trimmed.replace(/^[@/]+/, '');
+    return `https://www.facebook.com/${clean}`;
+  }
+
+  if (platform === 'instagram') {
+    if (/^(www\.)?instagram\.com\//i.test(trimmed)) {
+      return `https://${trimmed}`;
+    }
+    const clean = trimmed.replace(/^[@/]+/, '');
+    return `https://instagram.com/${clean}`;
+  }
+
+  if (/^profile\.php/i.test(trimmed)) {
+    return `https://www.facebook.com/${trimmed}`;
+  }
   return `https://${trimmed}`;
 }
 
-function resolveReviewLink(socialLinks?: Record<string, string | undefined> | null) {
+function resolveReviewLink(
+  socialLinks?: Record<string, string | boolean | undefined> | null
+) {
   if (!socialLinks || typeof socialLinks !== 'object') return null;
+  if (socialLinks.hide_review_cta === true) return null;
 
-  const google = normalizeUrl(socialLinks.google || socialLinks.google_reviews || socialLinks.review);
-  if (google) return { href: google, label: 'Leave a Google Review' };
+  const customLabel =
+    typeof socialLinks.review_label === 'string' && socialLinks.review_label.trim()
+      ? socialLinks.review_label.trim()
+      : null;
 
-  const facebook = normalizeUrl(socialLinks.facebook);
-  if (facebook) return { href: facebook, label: 'Leave a Review on Facebook' };
+  const customUrl = normalizePlatformUrl(socialLinks.review_url, 'generic');
+  if (customUrl) {
+    return { href: customUrl, label: customLabel || 'Leave a Review' };
+  }
 
-  const instagram = normalizeUrl(socialLinks.instagram);
-  if (instagram) return { href: instagram, label: 'Follow on Instagram' };
+  const google = normalizePlatformUrl(
+    socialLinks.google || socialLinks.google_reviews || socialLinks.review,
+    'generic'
+  );
+  if (google) {
+    return { href: google, label: customLabel || 'Leave a Google Review' };
+  }
+
+  const facebook = normalizePlatformUrl(socialLinks.facebook, 'facebook');
+  if (facebook) {
+    return { href: facebook, label: customLabel || 'Leave a Review on Facebook' };
+  }
+
+  const instagram = normalizePlatformUrl(socialLinks.instagram, 'instagram');
+  if (instagram) {
+    return { href: instagram, label: customLabel || 'Follow on Instagram' };
+  }
 
   return null;
 }
@@ -67,13 +113,31 @@ export default function StorefrontClientActions({
 
   const isHubMode = store.engine_mode === 'hub' || store.content_layout === 'hub';
   const businessName = store.business_name || 'our team';
-  const headlineText = store.primary_cta || "Let's Work Together";
-  const buttonText = store.secondary_cta || STOREFRONT_DEFAULTS.SECONDARY_CTA || 'Get in Touch';
+  const socialLinks = store.social_links || {};
+
+  const customSubtext =
+    typeof socialLinks.contact_subtext === 'string' && socialLinks.contact_subtext.trim()
+      ? socialLinks.contact_subtext.trim()
+      : '';
+
+  const headlineText =
+    store.primary_cta?.trim() ||
+    (isHubMode ? 'Have a Question or Worked With Us?' : "Let's Work Together");
+
+  const buttonText =
+    store.secondary_cta?.trim() ||
+    (isHubMode ? 'Send a Message' : STOREFRONT_DEFAULTS.SECONDARY_CTA || 'Get in Touch');
+
+  const subtext =
+    customSubtext ||
+    (isHubMode
+      ? `Share a review of your experience with ${businessName}, or send a general message anytime.`
+      : `Connect directly with ${businessName} today to discuss timelines, pricing, and your custom vision.`);
 
   const activeSecondary = secondaryBrandColor || brandColor;
   const fonts = getFonts(themeStyle);
   const theme = THEME_REGISTRY[themeStyle] || THEME_REGISTRY['industrial'];
-  const reviewLink = resolveReviewLink(store.social_links);
+  const reviewLink = resolveReviewLink(socialLinks);
 
   return (
     <>
@@ -88,17 +152,11 @@ export default function StorefrontClientActions({
 
           <div className="max-w-4xl mx-auto relative z-10 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
             <div className="space-y-2 max-w-xl">
-              <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-mono uppercase tracking-widest border ${theme.controlRadius} ${theme.chipStyle}`}
-              >
-                <Star className="w-3 h-3 text-brand-primary" />
-                <span>Reviews &amp; General Inquiries</span>
-              </span>
               <h2 className={`text-2xl md:text-3xl ${fonts.heading}`}>
-                Have a Question or Worked With Us?
+                {headlineText}
               </h2>
               <p className={`text-xs md:text-sm leading-relaxed ${fonts.body} ${theme.mutedText}`}>
-                Share a review of your experience with {businessName}, or send a general message anytime—no phone tag required.
+                {subtext}
               </p>
             </div>
 
@@ -118,7 +176,7 @@ export default function StorefrontClientActions({
 
               <button
                 type="button"
-                onClick={() => handleOpenModal('General Inquiry')}
+                onClick={() => handleOpenModal(buttonText)}
                 className={`inline-flex items-center gap-2 px-6 py-3.5 text-xs border transition-all duration-300 cursor-pointer ${
                   reviewLink
                     ? theme.pillStyle
@@ -126,7 +184,7 @@ export default function StorefrontClientActions({
                 } ${theme.controlRadius} ${theme.uiLabel}`}
               >
                 <MessageSquare className="w-3.5 h-3.5" />
-                <span>Send a Message</span>
+                <span>{buttonText}</span>
               </button>
             </div>
           </div>
@@ -145,7 +203,7 @@ export default function StorefrontClientActions({
               {headlineText}
             </h2>
             <p className={`text-xs md:text-sm max-w-lg mx-auto leading-relaxed ${fonts.body} ${theme.mutedText}`}>
-              Connect directly with {businessName} today to discuss timelines, pricing, and your custom vision.
+              {subtext}
             </p>
 
             <div className="pt-4">

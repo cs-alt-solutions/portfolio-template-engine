@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { X, ShieldCheck, ArrowRight, ExternalLink, Images } from 'lucide-react';
+import { X, ShieldCheck, ArrowRight, ExternalLink } from 'lucide-react';
 import { THEME_REGISTRY } from '@/utils/themes';
 import { HUB_DETAILS_DEFAULTS } from '@/utils/glossary';
 import PolicyCard, { OperationalTerm } from './PolicyCard';
@@ -122,9 +122,12 @@ export default function HubDetailsModal({
     ? spotlightEntries.some((e) => e.bio || e.subtitle || e.highlights.length > 0)
     : Boolean(activeEntry && (activeEntry.bio || activeEntry.subtitle || activeEntry.highlights.length > 0));
 
-  const hasPhotoColumn = photos.length > 0;
-  const hasRightColumn = hasProfileContent || terms.length > 0 || validFaqs.length > 0;
-  const hasBoth = hasPhotoColumn && hasRightColumn;
+  // Keep department-wide FAQs & Policies on "All" so they never bleed under unrelated group tabs
+  const showDeptWideInfo = isViewingAll || spotlightEntries.length === 0;
+  const showPhotoColumn = filteredPhotos.length > 0;
+  const hasRightColumn =
+    hasProfileContent || (showDeptWideInfo && (terms.length > 0 || validFaqs.length > 0));
+  const hasBoth = showPhotoColumn && hasRightColumn;
 
   const showFilterBar =
     spotlightEntries.length > 1 ||
@@ -132,7 +135,7 @@ export default function HubDetailsModal({
 
   const badgeLabel = hasBoth
     ? HUB_DETAILS_DEFAULTS.PHOTOS_DETAILS_BADGE
-    : hasPhotoColumn
+    : showPhotoColumn
       ? HUB_DETAILS_DEFAULTS.STORY_GALLERY_BADGE
       : validFaqs.length > 0 && terms.length === 0 && !hasProfileContent
         ? HUB_DETAILS_DEFAULTS.FAQS_ONLY_BADGE
@@ -151,7 +154,7 @@ export default function HubDetailsModal({
       onClick={handleClose}
     >
       <div
-        className={`relative ${hasBoth ? 'w-[95vw] max-w-7xl' : 'w-[94vw] max-w-4xl'} max-h-[92vh] border shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 ${theme.surfaceRadius} ${theme.surfaceStyle}`}
+        className={`relative ${hasBoth ? 'w-[95vw] max-w-7xl' : 'w-[94vw] max-w-3xl'} max-h-[92vh] border shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 ${theme.surfaceRadius} ${theme.surfaceStyle}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="h-0.5 w-full bg-brand-primary shrink-0" />
@@ -243,33 +246,22 @@ export default function HubDetailsModal({
           )}
 
           <div className={`grid grid-cols-1 ${hasBoth ? 'lg:grid-cols-12' : ''} gap-6 lg:gap-8 items-start`}>
-            {hasPhotoColumn && (
+            {showPhotoColumn && (
               <div className={hasBoth ? 'lg:col-span-7' : ''}>
-                {filteredPhotos.length > 0 ? (
-                  <HubStoryGallery
-                    key={`${department.title}-${activeCollection}`}
-                    photos={filteredPhotos}
-                    departmentTitle={
-                      !isViewingAll
-                        ? `${department.title} — ${activeCollection}`
-                        : department.title
-                    }
-                    isLightMode={isLightMode}
-                    themeStyle={themeStyle}
-                    bodyFont={fonts.body}
-                    headingFont={fonts.heading}
-                    onZoomChange={setIsGalleryZoomed}
-                  />
-                ) : (
-                  <div
-                    className={`aspect-16/10 border border-dashed ${theme.borderColor} ${theme.surfaceRadius} flex flex-col items-center justify-center gap-2 p-6 text-center opacity-70`}
-                  >
-                    <Images className="w-6 h-6 text-brand-primary opacity-70" />
-                    <p className="text-xs font-mono uppercase tracking-widest">
-                      Portfolio pieces for {activeCollection} coming soon
-                    </p>
-                  </div>
-                )}
+                <HubStoryGallery
+                  key={`${department.title}-${activeCollection}`}
+                  photos={filteredPhotos}
+                  departmentTitle={
+                    !isViewingAll
+                      ? `${department.title} — ${activeCollection}`
+                      : department.title
+                  }
+                  isLightMode={isLightMode}
+                  themeStyle={themeStyle}
+                  bodyFont={fonts.body}
+                  headingFont={fonts.heading}
+                  onZoomChange={setIsGalleryZoomed}
+                />
               </div>
             )}
 
@@ -285,34 +277,38 @@ export default function HubDetailsModal({
                   onSelectEntry={handleSelectCollection}
                 />
 
-                <HubFaqAccordion
-                  key={`faqs-${department.title}`}
-                  faqs={validFaqs}
-                  isLightMode={isLightMode}
-                  themeStyle={themeStyle}
-                  cardRadius={theme.surfaceRadius}
-                  bodyFont={fonts.body}
-                />
+                {showDeptWideInfo && (
+                  <>
+                    <HubFaqAccordion
+                      key={`faqs-${department.title}`}
+                      faqs={validFaqs}
+                      isLightMode={isLightMode}
+                      themeStyle={themeStyle}
+                      cardRadius={theme.surfaceRadius}
+                      bodyFont={fonts.body}
+                    />
 
-                {terms.length > 0 && (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-widest opacity-80">
-                      <ShieldCheck className="w-3.5 h-3.5 opacity-80" />
-                      <span>{HUB_DETAILS_DEFAULTS.POLICIES_HEADING}</span>
-                    </div>
+                    {terms.length > 0 && (
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-widest opacity-80">
+                          <ShieldCheck className="w-3.5 h-3.5 opacity-80" />
+                          <span>{HUB_DETAILS_DEFAULTS.POLICIES_HEADING}</span>
+                        </div>
 
-                    <div className="space-y-3.5">
-                      {terms.map((term, idx) => (
-                        <PolicyCard
-                          key={idx}
-                          term={term}
-                          isLightMode={isLightMode}
-                          themeStyle={themeStyle}
-                          bodyFont={fonts.body}
-                        />
-                      ))}
-                    </div>
-                  </div>
+                        <div className="space-y-3.5">
+                          {terms.map((term, idx) => (
+                            <PolicyCard
+                              key={idx}
+                              term={term}
+                              isLightMode={isLightMode}
+                              themeStyle={themeStyle}
+                              bodyFont={fonts.body}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             )}
