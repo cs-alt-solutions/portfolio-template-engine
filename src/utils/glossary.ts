@@ -332,6 +332,6 @@ export const STOREWIDE_DEFAULTS = {
   POLICIES_HEADING_CULINARY: 'House Policies & Kitchen Notes',
   POLICIES_HEADING_DEFAULT: 'Policies & Good to Know',
   FAQS_BADGE: 'Common Questions',
-  FAQS_HEADING: 'Frequently Asked Questions',
+  FAQS_HEADING: 'Details & Good to Know',
   FAQS_SUBTEXT: 'Quick answers before you reach out.',
 };

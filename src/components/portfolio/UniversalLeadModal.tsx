@@ -16,6 +16,7 @@ import {
   getLeadModalClasses,
 } from './lead-modal/leadModalStyles';
 import LeadModalFields, { LeadFormState } from './lead-modal/LeadModalFields';
+import { readBrandCssVars } from './content-engine/layouts/hub/hubHelpers';
 
 export type { TopicConfig } from './lead-modal/leadModalStyles';
 
@@ -37,6 +38,7 @@ interface UniversalLeadModalProps {
   showTimeframeFields?: boolean;
   allowSpecificDate?: boolean;
   topicConfigs?: Record<string, TopicConfig>;
+  lockInitialTopic?: boolean;
 }
 
 export default function UniversalLeadModal({
@@ -55,6 +57,7 @@ export default function UniversalLeadModal({
   showTimeframeFields = false,
   allowSpecificDate = true,
   topicConfigs,
+  lockInitialTopic = false,
 }: UniversalLeadModalProps) {
   const isClient = useSyncExternalStore(
     emptySubscribe,
@@ -108,36 +111,50 @@ export default function UniversalLeadModal({
 
   if (!isOpen || !isClient) return null;
 
-  const activeTopicConfig = topicConfigs?.[effectiveInquiryType];
-  const activeAddons = activeTopicConfig ? activeTopicConfig.addons || [] : addonOptions;
-  const activeSelectionMode: AddonSelectionMode =
-    activeTopicConfig?.addonSelectionMode || addonSelectionMode || 'multiple';
+  // Strictly scope options/timing to the active topic when topicConfigs is supplied (zero bleed-through)
+  const hasTopicConfigMap = Boolean(topicConfigs && Object.keys(topicConfigs).length > 0);
+  const activeTopicConfig =
+    topicConfigs?.[effectiveInquiryType] ?? topicConfigs?.[effectiveInquiryType.trim()];
+
+  const activeAddons = hasTopicConfigMap
+    ? activeTopicConfig?.addons || []
+    : addonOptions;
+
+  const activeSelectionMode: AddonSelectionMode = hasTopicConfigMap
+    ? activeTopicConfig?.addonSelectionMode || 'multiple'
+    : addonSelectionMode || 'multiple';
 
   const resolvedMode = activeTopicConfig?.timeframeMode;
-  const shouldAskTimeframe = activeTopicConfig
+  const shouldAskTimeframe = hasTopicConfigMap
     ? resolvedMode
       ? resolvedMode !== 'off'
-      : !!activeTopicConfig.askTimeframe
+      : !!activeTopicConfig?.askTimeframe
     : showTimeframeFields;
 
-  const shouldAllowSpecificDate = activeTopicConfig
+  const shouldAllowSpecificDate = hasTopicConfigMap
     ? resolvedMode
       ? resolvedMode === 'calendar'
       : true
     : allowSpecificDate;
 
-  const hasStepOne =
-    (inquiryOptions?.length || 0) > 1 || activeAddons.length > 0 || shouldAskTimeframe;
+  // Skip Step 1 automatically when a pre-selected department has no extra options or timing fields
+  const hasStepOne = lockInitialTopic
+    ? activeAddons.length > 0 || shouldAskTimeframe
+    : (inquiryOptions?.length || 0) > 1 || activeAddons.length > 0 || shouldAskTimeframe;
+
   const activeStep: 1 | 2 = hasStepOne ? step : 2;
 
   const activeThemeKey = themeStyle || 'industrial';
   const fonts = getFonts(activeThemeKey);
   const theme = THEME_REGISTRY[activeThemeKey] || THEME_REGISTRY['industrial'];
   const styles = getLeadModalClasses(activeThemeKey, isLightMode, brandColor || '');
-  const brandHex = getLeadBrandHex(brandColor || '');
+
+  const liveCssVars = readBrandCssVars();
+  const resolvedPrimaryHex =
+    (liveCssVars as Record<string, string>)['--brand-primary'] || getLeadBrandHex(brandColor || '');
 
   const handleTopicChange = (nextTopic: string) => {
-    const nextCfg = topicConfigs?.[nextTopic];
+    const nextCfg = topicConfigs?.[nextTopic] ?? topicConfigs?.[nextTopic.trim()];
     const nextAllowsDate = nextCfg?.timeframeMode
       ? nextCfg.timeframeMode === 'calendar'
       : true;
@@ -192,7 +209,7 @@ export default function UniversalLeadModal({
         email: formData.email,
         phone: formData.phone,
         details: combinedDetails,
-        brandColorHex: brandHex,
+        brandColorHex: resolvedPrimaryHex,
         ctaLabel,
         inquiryType: effectiveInquiryType,
         selectedOptions: selectedAddons,
@@ -212,7 +229,7 @@ export default function UniversalLeadModal({
 
   return createPortal(
     <div
-      style={{ '--brand-primary': brandHex } as React.CSSProperties}
+      style={{ ...liveCssVars, '--brand-primary': resolvedPrimaryHex } as React.CSSProperties}
       className="fixed inset-0 z-9999 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200"
       onClick={handleClose}
     >
@@ -254,6 +271,7 @@ export default function UniversalLeadModal({
             <div className="mb-5 pr-10 space-y-1">
               <p className="text-[11px] font-medium tracking-wide text-brand-primary">
                 {businessName}
+                {lockInitialTopic && !hasStepOne ? ` · ${effectiveInquiryType}` : ''}
               </p>
               <h2 className={`text-2xl md:text-3xl ${fonts.heading}`}>{ctaLabel}</h2>
             </div>
@@ -301,6 +319,7 @@ export default function UniversalLeadModal({
                 addonSelectionMode={activeSelectionMode}
                 showTimeframeFields={shouldAskTimeframe}
                 allowSpecificDate={shouldAllowSpecificDate}
+                lockInitialTopic={lockInitialTopic}
                 isLightMode={isLightMode}
                 theme={theme}
                 bodyFont={fonts.body}

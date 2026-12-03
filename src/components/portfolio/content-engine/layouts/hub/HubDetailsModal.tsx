@@ -1,7 +1,8 @@
 /* src/components/portfolio/content-engine/layouts/hub/HubDetailsModal.tsx */
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { X, ShieldCheck, ArrowRight, ExternalLink, Images } from 'lucide-react';
 import { THEME_REGISTRY } from '@/utils/themes';
 import { HUB_DETAILS_DEFAULTS } from '@/utils/glossary';
@@ -16,9 +17,12 @@ import {
   mergeCollectionsWithProfiles,
   normalizeExternalUrl,
 } from './hubCollections';
+import { readBrandCssVars } from './hubHelpers';
 
 export type { OperationalTerm } from './PolicyCard';
 export type { HubPhoto } from './HubStoryGallery';
+
+const emptySubscribe = () => () => {};
 
 interface HubDetailsModalProps {
   isOpen: boolean;
@@ -47,6 +51,12 @@ export default function HubDetailsModal({
   themeStyle = 'industrial',
   fonts,
 }: HubDetailsModalProps) {
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
   const [isGalleryZoomed, setIsGalleryZoomed] = useState(false);
   const [selection, setSelection] = useState<{ key: string; value: string } | null>(null);
 
@@ -68,11 +78,19 @@ export default function HubDetailsModal({
 
   useEffect(() => {
     if (!isOpen) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !isGalleryZoomed) handleClose();
     };
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
   }, [isOpen, isGalleryZoomed, handleClose]);
 
   const collections = useMemo(() => extractCollections(photos), [photos]);
@@ -95,7 +113,7 @@ export default function HubDetailsModal({
     return photos.filter((p) => p.collection?.trim().toLowerCase() === target);
   }, [photos, activeCollection, isViewingAll]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !isClient) return null;
 
   const theme = THEME_REGISTRY[themeStyle] || THEME_REGISTRY['industrial'];
   const validFaqs = (department.faqs || []).filter((f) => f && f.question?.trim() && f.answer?.trim());
@@ -124,10 +142,12 @@ export default function HubDetailsModal({
   const ctaText = department.ctaLabel?.trim() || HUB_DETAILS_DEFAULTS.QUICK_INQUIRY_BTN;
   const bookingHref = normalizeExternalUrl(department.bookingUrl);
   const bookingText = department.bookingLabel?.trim() || 'Book Online';
+  const portalBrandVars = readBrandCssVars();
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 md:p-6 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
+      style={portalBrandVars}
+      className="fixed inset-0 z-9999 flex items-center justify-center p-3 sm:p-5 md:p-6 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
       onClick={handleClose}
     >
       <div
@@ -187,7 +207,6 @@ export default function HubDetailsModal({
 
         {/* Body */}
         <div className="p-6 md:p-8 overflow-y-auto flex-1 space-y-5">
-          {/* Shared Filter Bar (switches both Gallery Photos AND Artist/Project Bio simultaneously) */}
           {showFilterBar && (
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -300,6 +319,7 @@ export default function HubDetailsModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

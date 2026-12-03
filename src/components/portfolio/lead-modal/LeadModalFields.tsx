@@ -1,7 +1,7 @@
 /* src/components/portfolio/lead-modal/LeadModalFields.tsx */
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { CheckCircle2, ChevronDown, CalendarDays, Pencil } from 'lucide-react';
 import { ThemeDefinition } from '@/utils/themes';
 import { LEAD_MODAL_DEFAULTS } from '@/utils/glossary';
@@ -28,6 +28,7 @@ interface LeadModalFieldsProps {
   addonSelectionMode?: AddonSelectionMode;
   showTimeframeFields: boolean;
   allowSpecificDate?: boolean;
+  lockInitialTopic?: boolean;
   isLightMode: boolean;
   theme: ThemeDefinition;
   bodyFont: string;
@@ -51,6 +52,7 @@ export default function LeadModalFields({
   addonSelectionMode = 'multiple',
   showTimeframeFields,
   allowSpecificDate = true,
+  lockInitialTopic = false,
   isLightMode,
   theme,
   bodyFont,
@@ -62,6 +64,8 @@ export default function LeadModalFields({
   onToggleAddon,
   onEditStepOne,
 }: LeadModalFieldsProps) {
+  const [isChangingTopic, setIsChangingTopic] = useState(false);
+
   const detailsCopy = getDetailsCopy(effectiveInquiryType);
   const isSingleSelect = addonSelectionMode === 'single';
 
@@ -69,54 +73,93 @@ export default function LeadModalFields({
   const optionalHint = 'text-[11px] font-normal italic opacity-45';
   const fieldLabel = `block text-xs font-semibold tracking-normal mb-1.5 opacity-90 ${bodyFont}`;
 
+  const handleSelectTopic = (nextTopic: string) => {
+    onTopicChange(nextTopic);
+    setIsChangingTopic(false);
+  };
+
   // STEP 1: Interactive Picks & Timing
   if (step === 1) {
     const useTopicPills = inquiryOptions.length > 0 && inquiryOptions.length <= 4;
+    const showCompactTopic = lockInitialTopic && inquiryOptions.length > 1 && !isChangingTopic;
 
     return (
       <div className="space-y-5 animate-in fade-in duration-200">
         {inquiryOptions.length > 0 && (
           <div>
-            <label className={questionLabel}>
-              <span>What can we help you with?</span>
-            </label>
-            {useTopicPills ? (
-              <div className="flex flex-wrap gap-2">
-                {inquiryOptions.map((opt) => {
-                  const isSelected = effectiveInquiryType === opt;
-                  return (
-                    <button
-                      key={opt}
-                      type="button"
-                      onClick={() => onTopicChange(opt)}
-                      className={`px-3.5 py-2 border text-xs transition-all cursor-pointer ${theme.controlRadius} ${
-                        isSelected ? `${activeSurface} font-semibold shadow-sm` : theme.pillStyle
-                      }`}
-                    >
-                      {opt}
-                    </button>
-                  );
-                })}
+            {showCompactTopic ? (
+              <div
+                className={`px-3.5 py-2.5 border flex items-center justify-between gap-3 ${inputRadius} ${theme.subCardStyle}`}
+              >
+                <div className="min-w-0 text-xs truncate">
+                  <span className="opacity-60 mr-1.5">Department:</span>
+                  <span className="font-semibold text-brand-primary">{effectiveInquiryType}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsChangingTopic(true)}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium opacity-65 hover:opacity-100 shrink-0 cursor-pointer"
+                >
+                  <Pencil className="w-3 h-3" />
+                  <span>Change</span>
+                </button>
               </div>
             ) : (
-              <div className="relative">
-                <select
-                  value={effectiveInquiryType}
-                  onChange={(e) => onTopicChange(e.target.value)}
-                  className={`w-full px-4 py-3 text-sm outline-none transition-all appearance-none cursor-pointer ${inputSurface}`}
-                >
-                  {inquiryOptions.map((opt) => (
-                    <option
-                      key={opt}
-                      value={opt}
-                      className={isLightMode ? 'bg-white text-zinc-900' : 'bg-zinc-950 text-white'}
+              <>
+                <div className="flex items-center justify-between mb-2.5">
+                  <label className="text-xs font-semibold tracking-normal">
+                    What can we help you with?
+                  </label>
+                  {lockInitialTopic && isChangingTopic && (
+                    <button
+                      type="button"
+                      onClick={() => setIsChangingTopic(false)}
+                      className="text-[11px] opacity-60 hover:opacity-100 cursor-pointer"
                     >
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none opacity-60" />
-              </div>
+                      Done
+                    </button>
+                  )}
+                </div>
+
+                {useTopicPills ? (
+                  <div className="flex flex-wrap gap-2">
+                    {inquiryOptions.map((opt) => {
+                      const isSelected = effectiveInquiryType === opt;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => handleSelectTopic(opt)}
+                          className={`px-3.5 py-2 border text-xs transition-all cursor-pointer ${theme.controlRadius} ${
+                            isSelected ? `${activeSurface} font-semibold shadow-sm` : theme.pillStyle
+                          }`}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="relative">
+                    <select
+                      value={effectiveInquiryType}
+                      onChange={(e) => handleSelectTopic(e.target.value)}
+                      className={`w-full px-4 py-3 text-sm outline-none transition-all appearance-none cursor-pointer ${inputSurface}`}
+                    >
+                      {inquiryOptions.map((opt) => (
+                        <option
+                          key={opt}
+                          value={opt}
+                          className={isLightMode ? 'bg-white text-zinc-900' : 'bg-zinc-950 text-white'}
+                        >
+                          {opt}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none opacity-60" />
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}
