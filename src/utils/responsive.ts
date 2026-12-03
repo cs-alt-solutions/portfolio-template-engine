@@ -16,7 +16,6 @@ export const STOREFRONT_UI = {
 
   // 2. Mobile-First Navigation & Filter Bars
   TABS: {
-    // Single-row swipeable strip on phones; centered wrap on tablet/desktop
     SWIPE_BAR:
       'w-full max-w-6xl mx-auto flex flex-nowrap md:flex-wrap items-center justify-start md:justify-center gap-2 overflow-x-auto no-scrollbar py-1 px-0.5 snap-x snap-mandatory',
     SWIPE_PILL:
@@ -31,7 +30,6 @@ export const STOREFRONT_UI = {
     SUBCARD_PAD: 'p-4 md:p-5 flex flex-col gap-3 md:gap-3.5',
     BULLET_PAD: 'p-3.5 md:p-4 flex items-start gap-2.5 sm:gap-3',
     GROUP_GRID: 'grid grid-cols-1 md:grid-cols-2 gap-3.5 md:gap-4',
-    // Compact side-by-side square thumbnail so mobile cards never stack into tall banners
     THUMB_SQUARE: 'relative w-20 h-20 sm:w-28 sm:h-28 shrink-0 overflow-hidden',
     COVER_ASIDE: 'relative w-full lg:w-88 aspect-16/10 shrink-0 overflow-hidden',
   },
@@ -44,7 +42,7 @@ export const STOREFRONT_UI = {
     SHELL_NARROW: 'w-[95vw] max-w-3xl max-h-[92vh]',
     HEADER:
       'px-4 py-3.5 sm:px-6 sm:py-4 md:px-8 md:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0',
-    BODY: 'p-4 sm:p-6 md:p-8 overflow-y-auto flex-1 space-y-4 sm:space-y-5',
+    BODY: 'p-4 sm:p-6 md:p-8 overflow-y-auto custom-scrollbar flex-1 space-y-4 sm:space-y-5',
   },
 
   // 5. Responsive Action Buttons
