@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import HeroEngine, { HeroEngineProps } from './hero/HeroEngine';
-import HubFlow from './content-engine/layouts/HubFlow';
+import HubFlow, { HubMobileNavMode } from './content-engine/layouts/HubFlow';
 import { Capability, GalleryItem } from './content-engine/types';
 import { OperationalTerm } from './content-engine/layouts/hub/PolicyCard';
 
@@ -42,7 +42,9 @@ export default function HubStage({
     if (safeItems.length > 0) return safeItems;
 
     const safeGallery = Array.isArray(galleryItems) ? galleryItems : [];
-    const uniqueCategories = Array.from(new Set(safeGallery.map((g) => g.category).filter(Boolean))) as string[];
+    const uniqueCategories = Array.from(
+      new Set(safeGallery.map((g) => g.category).filter(Boolean))
+    ) as string[];
     return uniqueCategories.map((cat) => ({
       title: cat,
       description: `Explore offerings and services under ${cat}.`,
@@ -61,6 +63,12 @@ export default function HubStage({
   const socialLinks = storeRecord?.social_links as Record<string, unknown> | undefined;
   const isStaticHero = storeRecord?.hub_hero_static === true;
   const isAutoCycleEnabled = socialLinks?.hub_auto_cycle !== false;
+
+  const rawMobileNav = socialLinks?.hub_mobile_nav;
+  const mobileNavMode: HubMobileNavMode =
+    rawMobileNav === 'swipe' || rawMobileNav === 'wrapped' || rawMobileNav === 'vertical'
+      ? rawMobileNav
+      : 'vertical';
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 767px)');
@@ -92,7 +100,10 @@ export default function HubStage({
   const activeDeptCover =
     activeDept?.coverImage ||
     galleryItems.find(
-      (g) => g && g.category?.trim().toLowerCase() === activeDept?.title?.trim().toLowerCase() && g.imageUrl
+      (g) =>
+        g &&
+        g.category?.trim().toLowerCase() === activeDept?.title?.trim().toLowerCase() &&
+        g.imageUrl
     )?.imageUrl;
 
   const syncedStore = {
@@ -134,6 +145,7 @@ export default function HubStage({
           contactPhone={resolvedPhone}
           isStaticHero={isStaticHero}
           autoCycle={isAutoCycleEnabled && !isMobileViewport}
+          mobileNavMode={mobileNavMode}
           controlledActiveIndex={activeIndexSafe}
           onSelectIndex={handleSelectDept}
           onHoverChange={setIsHovered}

@@ -9,6 +9,8 @@ import { STOREFRONT_UI } from '@/utils/responsive';
 import { HUB_CARD_DEFAULTS } from '@/utils/glossary';
 import HubDepartmentCard from './hub/HubDepartmentCard';
 import HubDetailsModal, { OperationalTerm } from './hub/HubDetailsModal';
+import HubTabBar, { HubMobileNavMode } from './hub/HubTabBar';
+import HubMobileStack, { ResolvedHubDepartment } from './hub/HubMobileStack';
 import { HubDepartmentData, extractCollections } from './hub/hubCollections';
 import {
   FramedGalleryItem,
@@ -20,6 +22,7 @@ import {
 } from './hub/hubHelpers';
 
 export { slugifyDept };
+export type { HubMobileNavMode };
 
 interface HubFlowProps {
   items?: HubDepartmentData[];
@@ -36,6 +39,7 @@ interface HubFlowProps {
   contactPhone?: string;
   isStaticHero?: boolean;
   autoCycle?: boolean;
+  mobileNavMode?: HubMobileNavMode;
   controlledActiveIndex?: number;
   onSelectIndex?: (index: number) => void;
   onHoverChange?: (hovered: boolean) => void;
@@ -57,6 +61,7 @@ export default function HubFlow({
   contactPhone = '',
   isStaticHero = false,
   autoCycle = true,
+  mobileNavMode = 'vertical',
   controlledActiveIndex,
   onSelectIndex,
   onHoverChange,
@@ -67,10 +72,20 @@ export default function HubFlow({
     [items, capabilities, galleryItems]
   );
 
+  const resolvedDepartments = useMemo<ResolvedHubDepartment[]>(
+    () =>
+      departments.map((dept) => {
+        const resolved = resolveActiveDepartmentData(dept, galleryItems, operationalTerms);
+        return { dept, resolved, collections: extractCollections(resolved.photos) };
+      }),
+    [departments, galleryItems, operationalTerms]
+  );
+
   const topicConfigs = useMemo(() => buildHubTopicConfigs(departments), [departments]);
 
   const isControlled = typeof controlledActiveIndex === 'number';
   const [internalIndex, setInternalIndex] = useState(0);
+  const [detailsDeptIndex, setDetailsDeptIndex] = useState<number | null>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [activeCollection, setActiveCollection] = useState<string | null>(null);
@@ -81,8 +96,6 @@ export default function HubFlow({
   const directLightBrand = detectLightColor(brandColor);
   const [probedLightBrand, setProbedLightBrand] = useState(false);
   const brandProbeRef = useRef<HTMLSpanElement | null>(null);
-  const tabBarRef = useRef<HTMLDivElement | null>(null);
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const probeKey = `${brandColor}|${themeStyle}`;
 
   const fonts = getFonts(themeStyle || 'industrial');
@@ -101,48 +114,20 @@ export default function HubFlow({
 
   useEffect(() => {
     if (
-      isControlled ||
-      !autoCycle ||
-      isMobileViewport ||
-      departments.length <= 1 ||
-      isPaused ||
-      isDetailsOpen ||
-      isModalOpen
-    ) {
-      return;
-    }
+      isControlled || !autoCycle || isMobileViewport ||
+      departments.length <= 1 || isPaused || isDetailsOpen || isModalOpen
+    ) return;
     const timer = setInterval(() => {
       setInternalIndex((current) => (current + 1) % departments.length);
     }, 4500);
     return () => clearInterval(timer);
-  }, [
-    isControlled,
-    autoCycle,
-    isMobileViewport,
-    departments.length,
-    isPaused,
-    isDetailsOpen,
-    isModalOpen,
-  ]);
-
-  // Keep active tab centered inside the mobile horizontal scroll strip
-  useEffect(() => {
-    const container = tabBarRef.current;
-    const activeBtn = tabRefs.current[activeIndexSafe];
-    if (!container || !activeBtn) return;
-    if (container.scrollWidth <= container.clientWidth) return;
-
-    const targetScroll =
-      activeBtn.offsetLeft - container.clientWidth / 2 + activeBtn.clientWidth / 2;
-    container.scrollTo({ left: Math.max(0, targetScroll), behavior: 'smooth' });
-  }, [activeIndexSafe]);
+  }, [isControlled, autoCycle, isMobileViewport, departments.length, isPaused, isDetailsOpen, isModalOpen]);
 
   useEffect(() => {
     if (directLightBrand !== null || !probeKey) return;
     const frameId = window.requestAnimationFrame(() => {
       if (!brandProbeRef.current) return;
-      const computedBg = window.getComputedStyle(brandProbeRef.current).backgroundColor;
-      const probed = detectLightColor(computedBg);
+      const probed = detectLightColor(window.getComputedStyle(brandProbeRef.current).backgroundColor);
       if (probed !== null) setProbedLightBrand(probed);
     });
     return () => window.cancelAnimationFrame(frameId);
@@ -160,12 +145,11 @@ export default function HubFlow({
     );
   }
 
-  const activeDept = departments[activeIndexSafe] || departments[0];
-  const { coverPhoto, terms, faqs, photos, profiles, hasSecondaryContent, smartDetailsLabel } =
-    resolveActiveDepartmentData(activeDept, galleryItems, operationalTerms);
-  const deptCollections = extractCollections(photos);
+  const activeEntry = resolvedDepartments[activeIndexSafe] || resolvedDepartments[0];
+  const modalDetailsEntry = resolvedDepartments[detailsDeptIndex ?? activeIndexSafe] || activeEntry;
 
-  const toggleDetails = (open: boolean, collectionName: string | null = null) => {
+  const toggleDetails = (open: boolean, collectionName: string | null = null, deptIdx?: number) => {
+    setDetailsDeptIndex(open && typeof deptIdx === 'number' ? deptIdx : null);
     setActiveCollection(open ? collectionName : null);
     setIsDetailsOpen(open);
     if (onFlipChange) onFlipChange(open);
@@ -187,16 +171,12 @@ export default function HubFlow({
     setIsModalOpen(true);
   };
 
-  const modalDept = selectedDept || activeDept;
+  const modalDept = selectedDept || activeEntry.dept;
   const modalDeptTitle = modalDept?.title?.trim() || HUB_CARD_DEFAULTS.QUICK_INQUIRY_BTN;
   const inquiryTopicList = [
     modalDeptTitle,
     ...departments.map((d) => d.title.trim()).filter((t) => t && t !== modalDeptTitle),
   ];
-
-  const activePill = isLightBrand
-    ? 'bg-brand-primary text-zinc-950 border-brand-primary shadow-md shadow-brand-primary/20'
-    : 'bg-brand-primary text-white border-brand-primary shadow-md shadow-brand-primary/25';
 
   return (
     <div className={STOREFRONT_UI.SECTION.HUB_WRAPPER}>
@@ -207,81 +187,62 @@ export default function HubFlow({
         onMouseEnter={() => handleHover(true)}
         onMouseLeave={() => handleHover(false)}
       >
-        <div
-          ref={tabBarRef}
-          role="tablist"
-          aria-label="Storefront Departments"
-          className={STOREFRONT_UI.TABS.SWIPE_BAR}
-        >
-          {departments.map((dept, idx) => {
-            const isActive = idx === activeIndexSafe;
-            const indexLabel = idx + 1 < 10 ? `0${idx + 1}` : `${idx + 1}`;
-            const displayTitle = dept.tabLabel?.trim() || dept.title;
+        <HubTabBar
+          departments={departments}
+          activeIndex={activeIndexSafe}
+          mobileNavMode={mobileNavMode}
+          isLightBrand={isLightBrand}
+          theme={theme}
+          onSelect={handleSelect}
+        />
 
-            return (
-              <button
-                key={idx}
-                ref={(el) => {
-                  tabRefs.current[idx] = el;
-                }}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => handleSelect(idx)}
-                className={`${STOREFRONT_UI.TABS.SWIPE_PILL} ${theme.controlRadius} ${theme.uiLabel} ${
-                  isActive ? activePill : theme.pillStyle
-                }`}
-              >
-                <span
-                  className={`font-mono text-[10px] ${
-                    isActive
-                      ? isLightBrand
-                        ? 'text-zinc-950/70'
-                        : 'text-white/80'
-                      : 'opacity-50'
-                  }`}
-                >
-                  {indexLabel}
-                </span>
-                <span>{displayTitle}</span>
-              </button>
-            );
-          })}
-        </div>
+        {mobileNavMode === 'vertical' && (
+          <HubMobileStack
+            entries={resolvedDepartments}
+            isStaticHero={isStaticHero}
+            isLightMode={isLightMode}
+            isLightBrand={isLightBrand}
+            theme={theme}
+            themeStyle={themeStyle}
+            fonts={fonts}
+            onInquire={handleOpenModal}
+            onOpenDetails={(idx, col) => toggleDetails(true, col ?? null, idx)}
+          />
+        )}
 
-        {activeDept && (
-          <div className="w-full max-w-6xl mx-auto">
+        {activeEntry && (
+          <div className={`w-full max-w-6xl mx-auto ${mobileNavMode === 'vertical' ? 'hidden md:block' : 'block'}`}>
             <HubDepartmentCard
-              department={activeDept}
+              department={activeEntry.dept}
               index={activeIndexSafe}
-              hasDetails={photos.length > 0 || hasSecondaryContent}
-              hasPhotos={photos.length > 0}
-              detailsLabel={smartDetailsLabel}
-              departmentCover={coverPhoto}
+              hasDetails={activeEntry.resolved.photos.length > 0 || activeEntry.resolved.hasSecondaryContent}
+              hasPhotos={activeEntry.resolved.photos.length > 0}
+              detailsLabel={activeEntry.resolved.smartDetailsLabel}
+              departmentCover={activeEntry.resolved.coverPhoto}
               showCoverInCard={isStaticHero}
-              collections={deptCollections}
-              profiles={profiles}
+              collections={activeEntry.collections}
+              profiles={activeEntry.resolved.profiles}
               isLightMode={isLightMode}
               isLightBrand={isLightBrand}
               theme={theme}
               themeStyle={themeStyle}
               fonts={fonts}
-              onInquire={() => handleOpenModal(activeDept)}
-              onOpenDetails={() => toggleDetails(true, null)}
-              onSelectCollection={(collectionName) => toggleDetails(true, collectionName)}
+              onInquire={() => handleOpenModal(activeEntry.dept)}
+              onOpenDetails={() => toggleDetails(true, null, activeIndexSafe)}
+              onSelectCollection={(col) => toggleDetails(true, col, activeIndexSafe)}
             />
           </div>
         )}
       </div>
 
-      {activeDept && (
+      {modalDetailsEntry && (
         <HubDetailsModal
           isOpen={isDetailsOpen}
           onClose={() => toggleDetails(false)}
-          onInquire={() => handleOpenModal(activeDept)}
-          department={{ ...activeDept, faqs }}
-          photos={photos}
-          terms={terms}
+          onInquire={() => handleOpenModal(modalDetailsEntry.dept)}
+          department={{ ...modalDetailsEntry.dept, faqs: modalDetailsEntry.resolved.faqs }}
+          photos={modalDetailsEntry.resolved.photos}
+          terms={modalDetailsEntry.resolved.terms}
           initialCollection={activeCollection}
           isLightMode={isLightMode}
           isLightBrand={isLightBrand}
@@ -306,13 +267,9 @@ export default function HubFlow({
         addonOptions={modalDept?.addons || []}
         addonSelectionMode={modalDept?.addonSelectionMode || 'multiple'}
         showTimeframeFields={
-          modalDept?.timeframeMode
-            ? modalDept.timeframeMode !== 'off'
-            : modalDept?.askTimeframe === true
+          modalDept?.timeframeMode ? modalDept.timeframeMode !== 'off' : modalDept?.askTimeframe === true
         }
-        allowSpecificDate={
-          modalDept?.timeframeMode ? modalDept.timeframeMode === 'calendar' : true
-        }
+        allowSpecificDate={modalDept?.timeframeMode ? modalDept.timeframeMode === 'calendar' : true}
         topicConfigs={topicConfigs}
         lockInitialTopic
       />
